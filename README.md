@@ -18,9 +18,9 @@ Both the finalized Run 5 inference weights and the preprocessed identity-isolate
 
 ## Model Architecture & Data Pipeline
 
-- **Backbone & Classification Head:** ImageNet-pretrained EfficientNet-B2 with a custom classification head (`Dropout(p=0.3)` -> `Linear(1408, 2)`).
+- **Backbone and Classification Head:** ImageNet-pretrained EfficientNet-B2 with a custom classification head (`Dropout(p=0.3)` + `Linear(1408, 2)`).
 - **Training Protocol:** Two-phase transfer learning on AWS SageMaker AI (`CrossEntropyLoss`, `AdamW`). Best checkpoint selected at **Phase 2, Epoch 19/40** (`LR: 5.0e-06`, Train Loss: `0.0650`, Val Loss: `0.1344`, Val Acc: `95.72%`, Val AUC: `99.17%`).
-- **Data Integrity & Leakage Prevention:** Built on **142,837** `260x260` RetinaFace crops (`conf >= 0.90`), Laplacian blur filtering (threshold `25.0`), BK-tree pHash deduplication, and undirected graph identity isolation to enforce zero cross-split and cross-method identity leakage.
+- **Data Integrity and Leakage Prevention:** Built on **142,837** `260x260` RetinaFace crops (`conf >= 0.90`), Laplacian blur filtering (threshold `25.0`), BK-tree pHash deduplication, and undirected graph identity isolation to enforce zero cross-split and cross-method identity leakage.
 - **Spatial Interpretability (XAI):** Grad-CAM hooks directly into the final `Conv2d` layer of `model.features` to return base64 attribution heatmaps highlighting the facial regions driving each prediction.
 
 ---
