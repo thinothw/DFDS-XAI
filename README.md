@@ -105,6 +105,11 @@ DFDS-XAI/
 │   ├── index.html
 │   ├── package.json
 │   └── vite.config.js
+├── pipeline/
+│   ├── preprocess.py                        # Identity-graph split, frame extraction & RetinaFace crop engine
+│   ├── train_test.py                        # Run 5 two-phase EfficientNet-B2 training, eval & Grad-CAM
+│   ├── cross_domain_generalization_test.py  # Zero-shot evaluation across 8 unseen DF40 methods
+│   └── requirements.txt                     # ML pipeline dependencies
 ├── notebooks/
 │   ├── Preprocessing.ipynb                           # Primary dataset extraction & deduplication
 │   ├── DF40-FS-Preprocessing.ipynb                   # Run 5 DF40 FF++ face-swap integration
@@ -115,6 +120,57 @@ DFDS-XAI/
 ├── .gitignore
 ├── LICENSE
 └── README.md
+```
+
+---
+
+## Training & Evaluation Scripts
+
+Clean, CLI-driven Python scripts extracted directly from the Run 5 notebooks live under `pipeline/`. The `notebooks/` directory retains the original SageMaker experiment runs with rendered charts and cell outputs.
+
+Install ML dependencies:
+
+```bash
+pip install -r pipeline/requirements.txt
+```
+
+**1. Identity-Aware Preprocessing (`pipeline/preprocess.py`):**
+
+```bash
+# Build undirected identity graph and write a 70/15/15 split manifest
+python3 pipeline/preprocess.py split \
+  --real-dir /path/to/raw_videos/real \
+  --fake-dir /path/to/raw_videos/fake \
+  --output-manifest /path/to/work/split_manifest.json
+
+# Extract evenly-spaced video frames (30/real, 10/fake)
+python3 pipeline/preprocess.py extract-frames \
+  --manifest /path/to/work/split_manifest.json \
+  --output-dir /path/to/work/raw_frames
+
+# Run RetinaFace crop engine (0.5x bypass, conf >= 0.90, blur >= 25.0, BK-tree pHash <= 2, 260x260)
+export TF_USE_LEGACY_KERAS=1
+python3 pipeline/preprocess.py crop-faces \
+  --input-dir /path/to/work/raw_frames \
+  --output-dir /path/to/work/final_faces
+```
+
+**2. Two-Phase Run 5 Training & In-Domain Evaluation (`pipeline/train_test.py`):**
+
+```bash
+python3 pipeline/train_test.py \
+  --data-dir /path/to/training_data/extracted \
+  --checkpoint-dir /path/to/checkpoints \
+  --results-dir /path/to/results
+```
+
+**3. Cross-Domain Zero-Shot Evaluation (`pipeline/cross_domain_generalization_test.py`):**
+
+```bash
+python3 pipeline/cross_domain_generalization_test.py \
+  --checkpoint /path/to/checkpoints/best_effnetb2.pth \
+  --cropped-dir /path/to/cross_dataset/cropped \
+  --results-dir /path/to/cross_domain_results
 ```
 
 ---
