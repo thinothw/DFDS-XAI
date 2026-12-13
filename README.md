@@ -1,4 +1,4 @@
-# DFDS-XAI — Deepfake Detection System with Spatial Interpretability
+# DFDS XAI - Deepfake Detection System with Spatial Interpretability
 
 **Deepfake Detection for FinTech Identity Verification: A Transfer Learning Approach with Spatial Interpretability**
 
