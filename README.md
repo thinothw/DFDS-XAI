@@ -1,4 +1,4 @@
-# DFDS XAI - Deepfake Detection System with Spatial Interpretability
+# DFDS-XAI - Deepfake Detection System with Spatial Interpretability
 
 **Deepfake Detection for FinTech Identity Verification: A Transfer Learning Approach with Spatial Interpretability**
 
@@ -10,9 +10,9 @@ An open-source deepfake detection system built for FinTech KYC (Know Your Custom
 
 Both the finalized Run 5 inference weights and the preprocessed identity-isolated dataset are publicly hosted on Hugging Face.
 
-- **Model Weights (`pytorch_model.bin`, Apache-2.0):** [ThinothW/DFDS-EfficientNet-B2-Deepfake-Detection-Engine](https://huggingface.co/ThinothW/DFDS-EfficientNet-B2-Deepfake-Detection-Engine)
-- **Dataset (142,837 graph-isolated images, CC-BY-4.0):** [ThinothW/Deepfake-Identity-Isolated-Dataset-PreP](https://huggingface.co/datasets/ThinothW/Deepfake-Identity-Isolated-Dataset-PreP)
-- **Hugging Face Profile:** [ThinothW](https://huggingface.co/ThinothW)
+- **Model Weights (`pytorch_model.bin`):** [ThinothW/DFDS-EfficientNet-B2-Deepfake-Detection-Engine](https://huggingface.co/ThinothW/DFDS-EfficientNet-B2-Deepfake-Detection-Engine)
+- **Dataset (142,837 Face Images):** [ThinothW/Deepfake-Identity-Isolated-Dataset-PreP](https://huggingface.co/datasets/ThinothW/Deepfake-Identity-Isolated-Dataset-PreP)
+- **HuggingFace Profile:** [ThinothW](https://huggingface.co/ThinothW)
 
 ---
 
@@ -48,16 +48,15 @@ Evaluated on `N = 21,324` identity-isolated images from the primary training dis
 
 Evaluated on `N = 6,216` images across 8 previously unseen manipulation methods to measure real-world generalization.
 
-**Aggregate Metrics (Pooled across all 6,216 images):**
-- **Accuracy:** `67.95%`
-- **Pooled ROC-AUC:** `71.50%` (Sample-Weighted Per-Method AUC: `75.68%`)
-- **Macro F1:** `0.6614` (Fake F1: `0.5829` | Real F1: `0.7398`)
-- **Fake Class (0):** Precision: `0.8345` | Recall: `0.4479`
-- **Real Class (1):** Precision: `0.6227` | Recall: `0.9112`
+| Scope | Accuracy | ROC-AUC | Precision | Recall | F1 Score | Support |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Fake (0)** | N/A | N/A | 0.8345 | 0.4479 | 0.5829 | 3,108 |
+| **Real (1)** | N/A | N/A | 0.6227 | 0.9112 | 0.7398 | 3,108 |
+| **Pooled (Macro)** | **67.95%** | **71.50%** *(75.68% weighted)* | **0.7286** | **0.6795** | **0.6614** | **6,216** |
 
 **Per-Method Breakdown:**
 
-This table highlights strong generalization against diffusion-based generation (MidJourney, CollabDiff) and the expected drop-off against unseen GAN-based or legacy manipulations (StarGAN-v2, StyleClip, whichfaceisreal).
+This table highlights strong generalization against unseen diffusion-based generation (MidJourney, CollabDiff) and the expected drop-off on out-of-distribution GAN and StyleGAN latent-editing methods (StarGAN-v2, StyleCLIP, whichfaceisreal).
 
 | Method | Samples (N) | Accuracy | F1 Score | ROC-AUC | Fake Det% | Real Det% |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -70,7 +69,7 @@ This table highlights strong generalization against diffusion-based generation (
 | **StyleClip** | 778 | 51.54% | 0.6696 | 0.5650 | 4.9% | 98.2% |
 | **whichfaceisreal** | 800 | 50.00% | 0.6667 | 0.4759 | 0.0% | 100.0% |
 
-### 3. Isolated Cross-Dataset Generalization by Manipulation Category (Run 5)
+### Isolated Cross-Dataset Generalization by Manipulation Category (Run 5)
 
 | Subset | Accuracy | Weighted AUC | Support (N) |
 | :--- | :--- | :--- | :--- |
@@ -107,11 +106,11 @@ DFDS-XAI/
 │   ├── package.json
 │   └── vite.config.js
 ├── notebooks/
-│   ├── Preprocessing.ipynb                  # Primary dataset extraction & deduplication
-│   ├── DF40-FS-Preprocessing.ipynb          # Run 5 DF40 FF++ face-swap integration
-│   ├── Training-Test-Run5.ipynb             # Final Run 5 two-phase training & in-domain eval
-│   ├── Cross-Domain-Generalization-Test.ipynb # 8-method unseen DF40 generalization eval
-│   └── archive/                             # Earlier sandbox & Run 1-4 training notebooks
+│   ├── Preprocessing.ipynb                           # Primary dataset extraction & deduplication
+│   ├── DF40-FS-Preprocessing.ipynb                   # Run 5 DF40 FF++ face-swap integration
+│   ├── Training-Test-Run5.ipynb                      # Final Run 5 two-phase training & in-domain eval
+│   ├── Cross-Domain-Generalization-Test.ipynb        # 8-method unseen DF40 generalization eval
+│   └── archive/                                      # Earlier sandbox & Run 1-4 training notebooks
 ├── .gitattributes
 ├── .gitignore
 ├── LICENSE
@@ -129,7 +128,7 @@ DFDS-XAI/
 
 ---
 
-## Installation & Setup
+## Installation and Setup
 
 ### 1. Clone the Repository
 
@@ -202,8 +201,8 @@ Access the web interface at `http://localhost:5173`.
 
 Navigate to the web interface to run inference:
 
-- **Image Inference:** Drag and drop or upload a JPG, JPEG, PNG, or WEBP file (up to 50 MB). The system detects and crops the primary face via RetinaFace, runs EfficientNet-B2 inference, and returns a verdict, confidence score, and Grad-CAM attribution heatmap (~5-15 seconds).
-- **Video Inference:** Upload an MP4, MOV, AVI, or MKV file (up to 500 MB). The system extracts 10 evenly spaced frames, scores each detected face independently, and returns a face-confidence-weighted verdict, prediction variance, per-frame breakdown, and three representative Grad-CAM heatmaps. A `HIGH VARIANCE` risk flag triggers when standard deviation exceeds `0.20` (~20-40 seconds).
+- **Image Inference:** Drag and drop or upload a JPG, JPEG, PNG, or WEBP file (up to 50 MB). The system detects and crops the primary face via RetinaFace, runs EfficientNet-B2 inference, and returns a verdict, confidence score, and Grad-CAM attribution heatmap (5-15 seconds).
+- **Video Inference:** Upload an MP4, MOV, AVI, or MKV file (up to 500 MB). The system extracts 10 evenly spaced frames, scores each detected face independently, and returns a face-confidence-weighted verdict, prediction variance, per-frame breakdown, and three representative Grad-CAM heatmaps. A `HIGH VARIANCE` risk flag triggers when standard deviation exceeds `0.20` (20-40 seconds).
 
 ---
 
@@ -228,15 +227,16 @@ Navigate to the web interface to run inference:
 
 ## Tech Stack
 
-- **ML & Training:** PyTorch | Torchvision (EfficientNet-B2) | AWS SageMaker AI | Weights & Biases (wandb) | RetinaFace | OpenCV
-- **Backend API:** FastAPI | Uvicorn | Pydantic | Python
+- **ML and Computer Vision:** PyTorch | Torchvision (EfficientNet-B2) | CUDA (AMP) | Grad-CAM | RetinaFace | OpenCV | NumPy
+- **Cloud, Data and MLOps:** AWS (SageMaker AI, S3, EC2) | Weights & Biases (wandb) | Hugging Face Hub (Parquet)
+- **Backend API:** Python | FastAPI | Uvicorn | Pydantic
 - **Frontend UI:** React | Vite | Tailwind CSS | Axios
 
 ---
 
 ## License
 
-- **Source Code & Model Weights:** Licensed under the [Apache License 2.0](LICENSE).
+- **Source Code and Model Weights:** Licensed under the [Apache License 2.0](LICENSE).
 - **Preprocessed Dataset Curation:** Licensed under [CC-BY-4.0](https://huggingface.co/datasets/ThinothW/Deepfake-Identity-Isolated-Dataset-PreP).
 
 ---
