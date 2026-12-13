@@ -1,7 +1,27 @@
+# Dependencies
+node_modules/
 venv/
+.venv/
+
+# Build outputs
+dist/
+
+# Python cache
 __pycache__/
 *.pyc
-*.pth
-temp_uploads/
 *.dylib
 *.so
+
+# Model weights & runtime uploads
+*.pth
+*.bin
+temp_uploads/
+
+# Environment & secrets
+.env
+.env.local
+
+# OS, notebooks & editor/tool clutter
+.DS_Store
+.ipynb_checkpoints/
+.claude/
