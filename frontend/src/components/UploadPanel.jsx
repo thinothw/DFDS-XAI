@@ -12,16 +12,12 @@ export default function UploadPanel({
   mediaType,
   loading,
   error,
-  limits,
   onSelectFile,
   onClear,
   onAnalyse,
 }) {
   const inputRef = useRef(null);
   const [dragging, setDragging] = useState(false);
-
-  const maxImageMb = limits?.max_image_mb ?? 50;
-  const maxVideoMb = limits?.max_video_mb ?? 500;
 
   function openFilePicker() {
     if (loading) return;
@@ -68,16 +64,7 @@ export default function UploadPanel({
   }
 
   return (
-    <section className="border border-hairline bg-surface" aria-label="Media upload workspace">
-      <div className="border-b border-hairline px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-        <span className="font-mono text-[11px] tracking-[0.14em] text-secondary uppercase">
-          00 // MEDIA INGEST &amp; VERIFICATION
-        </span>
-        <span className="font-mono text-[11px] text-muted tabular-nums">
-          IMG &lt;= {maxImageMb}MB · VID &lt;= {maxVideoMb}MB
-        </span>
-      </div>
-
+    <div className="border border-hairline bg-surface" aria-label="Media upload workspace">
       <input
         ref={inputRef}
         type="file"
@@ -88,7 +75,7 @@ export default function UploadPanel({
         onChange={handleInputChange}
       />
 
-      <div className="p-4 sm:p-5">
+      <div className="p-5 sm:p-8">
         <div
           role="button"
           tabIndex={loading ? -1 : 0}
@@ -103,22 +90,22 @@ export default function UploadPanel({
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
-          className={`border px-4 py-7 sm:py-8 flex flex-col items-center justify-center text-center transition-colors duration-100 ${
+          className={`group border px-4 py-9 sm:py-11 flex flex-col items-center justify-center text-center transition-colors duration-200 ${
             loading ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
           } ${
             dragging
-              ? 'border-strong bg-subtle'
-              : 'border-dashed border-hairline hover:border-strong bg-canvas'
+              ? 'border-electric bg-subtle'
+              : 'border-dashed border-hairline hover:border-electric bg-canvas'
           }`}
         >
-          <div className="w-9 h-9 border border-hairline bg-surface flex items-center justify-center mb-3">
+          <div className="w-10 h-10 border border-hairline group-hover:border-electric bg-surface flex items-center justify-center mb-3.5 transition-colors duration-200">
             <svg
               width="16"
               height="16"
               viewBox="0 0 16 16"
               fill="none"
               aria-hidden="true"
-              className="text-ink"
+              className="text-ink group-hover:text-electric transition-colors duration-200"
             >
               <path
                 d="M8 11V3M8 3L4.5 6.5M8 3L11.5 6.5M2.5 13.5H13.5"
@@ -130,23 +117,25 @@ export default function UploadPanel({
             </svg>
           </div>
 
-          <p className="font-sans font-medium text-sm text-ink m-0">
-            {dragging ? 'Release file to stage for forensic inspection' : 'Drop portrait image or video stream here'}
+          <p className="font-sans font-semibold text-sm sm:text-base text-ink m-0">
+            {dragging
+              ? 'Release file to stage for forensic verification'
+              : 'Drop portrait image or video stream into inspection frame'}
           </p>
-          <p className="font-mono text-[11px] text-secondary mt-1.5 mb-3.5 m-0">
+          <p className="font-mono text-[11px] tracking-[0.08em] text-secondary mt-1.5 mb-4 m-0">
             JPG · JPEG · PNG · WEBP · MP4 · MOV · AVI · MKV
           </p>
 
-          <span className="inline-block border border-hairline bg-surface px-3.5 py-1.5 font-mono text-[11px] tracking-[0.12em] uppercase text-ink">
+          <span className="inline-block border border-hairline group-hover:border-electric group-hover:bg-electric group-hover:text-white bg-surface px-4 py-1.5 font-mono text-[11px] tracking-[0.14em] uppercase text-ink transition-colors duration-200">
             BROWSE FILESYSTEM
           </span>
         </div>
       </div>
 
       {file && (
-        <div className="border-t border-hairline bg-subtle px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="border-t border-hairline bg-subtle px-5 sm:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="border border-strong bg-canvas px-2 py-0.5 font-mono text-[10px] tracking-[0.12em] uppercase text-ink shrink-0">
+            <span className="border border-strong bg-canvas px-2 py-0.5 font-mono text-[10px] tracking-[0.14em] uppercase text-ink shrink-0">
               {mediaType === 'video' ? 'VIDEO' : 'IMAGE'}
             </span>
             <span className="font-mono text-xs text-ink truncate" title={file.name}>
@@ -157,7 +146,7 @@ export default function UploadPanel({
             </span>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
               disabled={loading}
@@ -165,7 +154,7 @@ export default function UploadPanel({
                 if (inputRef.current) inputRef.current.value = '';
                 onClear();
               }}
-              className="border border-hairline hover:border-strong disabled:opacity-40 bg-canvas text-secondary hover:text-ink font-mono text-xs tracking-[0.1em] uppercase px-3.5 py-2 min-h-[38px] transition-colors duration-100 cursor-pointer disabled:cursor-not-allowed"
+              className="border border-hairline hover:border-strong disabled:opacity-40 bg-canvas text-secondary hover:text-ink font-mono text-xs tracking-[0.12em] uppercase px-4 py-2 min-h-[40px] transition-colors duration-150 cursor-pointer disabled:cursor-not-allowed"
             >
               CLEAR
             </button>
@@ -173,7 +162,7 @@ export default function UploadPanel({
               type="button"
               disabled={loading}
               onClick={onAnalyse}
-              className="bg-cta hover:bg-cta-hover disabled:opacity-40 text-cta-ink font-mono font-semibold text-xs tracking-[0.12em] uppercase px-5 py-2 min-h-[38px] transition-colors duration-100 cursor-pointer disabled:cursor-not-allowed"
+              className="bg-cta hover:bg-electric disabled:opacity-40 text-cta-ink hover:text-white font-mono font-semibold text-xs tracking-[0.14em] uppercase px-6 py-2 min-h-[40px] transition-colors duration-[240ms] ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer disabled:cursor-not-allowed"
             >
               {loading ? 'RUNNING...' : 'ANALYSE MEDIA'}
             </button>
@@ -186,7 +175,7 @@ export default function UploadPanel({
           <div className="h-[2px] w-full bg-hairline overflow-hidden">
             <div className="forensic-scan-bar" />
           </div>
-          <div className="px-4 py-2.5 flex items-center justify-between gap-2">
+          <div className="px-5 sm:px-8 py-2.5 flex items-center justify-between gap-2">
             <span className="font-mono text-[11px] tracking-[0.08em] text-secondary uppercase">
               {mediaType === 'video'
                 ? 'SAMPLING FRAMES & RUNNING EFFICIENTNET-B2 + TOP-3 GRAD-CAM...'
@@ -202,7 +191,7 @@ export default function UploadPanel({
       {error && !loading && (
         <div
           role="alert"
-          className="border-t border-hairline border-l-2 border-l-fake bg-fake-bg px-4 py-3"
+          className="border-t border-hairline border-l-2 border-l-fake bg-fake-bg px-5 sm:px-8 py-3.5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
             <span className="font-mono font-semibold text-[11px] tracking-[0.12em] text-fake uppercase">
@@ -214,11 +203,11 @@ export default function UploadPanel({
               </span>
             )}
           </div>
-          <p className="font-sans text-xs sm:text-sm text-ink m-0 leading-relaxed">
+          <p className="font-mono text-xs text-ink m-0 leading-relaxed">
             {error.detail}
           </p>
         </div>
       )}
-    </section>
+    </div>
   );
 }

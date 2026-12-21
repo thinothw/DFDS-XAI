@@ -19,7 +19,7 @@ export default {
     extend: {
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+        mono: ['Roboto Mono', 'JetBrains Mono', 'ui-monospace', 'monospace'],
       },
       colors: {
         canvas: 'var(--bg-canvas)',
@@ -32,7 +32,11 @@ export default {
         muted: 'var(--text-muted)',
         cta: 'var(--cta-bg)',
         'cta-ink': 'var(--cta-text)',
-        'cta-hover': 'var(--cta-hover)',
+        electric: 'var(--accent-electric)',
+        'electric-deep': 'var(--accent-electric-deep)',
+        'on-electric': 'var(--accent-on-electric)',
+        'electric-line': 'var(--accent-grid-line)',
+        'electric-line-strong': 'var(--accent-grid-line-strong)',
         fake: 'var(--signal-fake)',
         'fake-accent': 'var(--signal-fake-accent)',
         'fake-bg': 'var(--signal-fake-bg)',

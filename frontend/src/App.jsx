@@ -9,9 +9,11 @@ import {
 import Header from './components/Header';
 import HeroTelemetry from './components/HeroTelemetry';
 import ImageResultView from './components/ImageResultView';
+import RevealBlock from './components/RevealBlock';
 import SpecSheet from './components/SpecSheet';
 import UploadPanel from './components/UploadPanel';
 import VideoResultView from './components/VideoResultView';
+import { useSmoothScroll } from './hooks/useSmoothScroll';
 
 function getInitialTheme() {
   if (typeof document !== 'undefined') {
@@ -28,6 +30,7 @@ function getInitialTheme() {
 
 export default function App() {
   const [theme, setTheme] = useState(getInitialTheme);
+  const [overHero, setOverHero] = useState(true);
   const [modelInfo, setModelInfo] = useState(FALLBACK_MODEL_INFO);
   const [engineStatus, setEngineStatus] = useState('checking');
 
@@ -39,7 +42,10 @@ export default function App() {
   const [resultMediaType, setResultMediaType] = useState(null);
   const [requestId, setRequestId] = useState(null);
 
+  const heroRef = useRef(null);
   const resultSectionRef = useRef(null);
+
+  const { scrollToSection, scrollToTop } = useSmoothScroll();
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -49,6 +55,26 @@ export default function App() {
       // Ignore storage quota or private-mode errors
     }
   }, [theme]);
+
+  useEffect(() => {
+    const heroEl = heroRef.current;
+    if (!heroEl || typeof IntersectionObserver === 'undefined') {
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setOverHero(Boolean(entries[0]?.isIntersecting));
+      },
+      {
+        rootMargin: '-65px 0px 0px 0px',
+        threshold: 0,
+      },
+    );
+
+    observer.observe(heroEl);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -135,62 +161,100 @@ export default function App() {
 
   useEffect(() => {
     if (result && resultSectionRef.current) {
-      resultSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      scrollToSection(resultSectionRef.current);
     }
-  }, [result]);
+  }, [result, scrollToSection]);
 
   const deviceLabel = (modelInfo.device || 'CPU').toUpperCase();
+  const maxImageMb = modelInfo.limits?.max_image_mb ?? 50;
+  const maxVideoMb = modelInfo.limits?.max_video_mb ?? 500;
+  const maxSidePx = Math.round(Math.sqrt(modelInfo.limits?.max_image_pixels ?? 16777216));
 
   return (
     <div className="min-h-screen bg-canvas text-ink flex flex-col">
       <Header
         theme={theme}
+        overHero={overHero}
         onToggleTheme={handleToggleTheme}
+        onNavigate={scrollToSection}
+        onScrollTop={scrollToTop}
         engineStatus={engineStatus}
         deviceLabel={deviceLabel}
       />
 
-      <main className="w-full max-w-5xl mx-auto px-4 sm:px-6 flex-1">
-        <HeroTelemetry modelInfo={modelInfo} />
+      {/* Screen 1: Full-Viewport Electric Royal Blue Cover (100svh) */}
+      <HeroTelemetry
+        ref={heroRef}
+        modelInfo={modelInfo}
+        onStartVerification={() => scrollToSection('#workspace')}
+      />
 
-        <div className="flex flex-col gap-5">
-          <UploadPanel
-            file={file}
-            mediaType={mediaType}
-            loading={loading}
-            error={error}
-            limits={modelInfo.limits}
-            onSelectFile={handleSelectFile}
-            onClear={handleReset}
-            onAnalyse={handleAnalyse}
-          />
+      {/* Screen 2: Calm Forensic Workspace */}
+      <main className="w-full flex-1">
+        <section id="workspace" aria-labelledby="workspace-band-heading" className="w-full border-b border-hairline">
+          <div className="w-full max-w-[1280px] mx-auto border-x border-hairline">
+            <RevealBlock>
+              <div className="border-b border-hairline px-5 sm:px-8 lg:px-10 pt-14 pb-6 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+                <div>
+                  <span className="font-mono text-xs tracking-[0.14em] text-secondary uppercase block">
+                    [ 01 // MEDIA VERIFICATION ]
+                  </span>
+                  <h2
+                    id="workspace-band-heading"
+                    className="font-sans font-bold text-2xl sm:text-3xl tracking-[-0.025em] text-ink mt-2 m-0"
+                  >
+                    Inspect Portrait or Video Stream
+                  </h2>
+                </div>
 
-          {result && resultMediaType === 'image' && (
-            <div ref={resultSectionRef}>
-              <ImageResultView
-                result={result}
-                requestId={requestId}
-                modelInfo={modelInfo}
-                deviceLabel={deviceLabel}
-                onReset={handleReset}
-              />
-            </div>
-          )}
+                <div className="border border-hairline bg-surface px-3.5 py-2 font-mono text-[11px] tracking-[0.08em] text-secondary tabular-nums uppercase self-start md:self-auto">
+                  IMG &lt;= {maxImageMb}MB  /  VID &lt;= {maxVideoMb}MB  /  &lt;= {maxSidePx}PX
+                </div>
+              </div>
+            </RevealBlock>
 
-          {result && resultMediaType === 'video' && (
-            <div ref={resultSectionRef}>
-              <VideoResultView
-                result={result}
-                requestId={requestId}
-                modelInfo={modelInfo}
-                deviceLabel={deviceLabel}
-                onReset={handleReset}
-              />
-            </div>
-          )}
-        </div>
+            <RevealBlock delayMs={50}>
+              <div className="p-5 sm:p-8 lg:p-10 flex flex-col gap-6">
+                <UploadPanel
+                  file={file}
+                  mediaType={mediaType}
+                  loading={loading}
+                  error={error}
+                  onSelectFile={handleSelectFile}
+                  onClear={handleReset}
+                  onAnalyse={handleAnalyse}
+                />
 
-        <SpecSheet />
+                {result && resultMediaType === 'image' && (
+                  <div ref={resultSectionRef}>
+                    <ImageResultView
+                      result={result}
+                      requestId={requestId}
+                      modelInfo={modelInfo}
+                      deviceLabel={deviceLabel}
+                      onReset={handleReset}
+                    />
+                  </div>
+                )}
+
+                {result && resultMediaType === 'video' && (
+                  <div ref={resultSectionRef}>
+                    <VideoResultView
+                      result={result}
+                      requestId={requestId}
+                      modelInfo={modelInfo}
+                      deviceLabel={deviceLabel}
+                      onReset={handleReset}
+                    />
+                  </div>
+                )}
+              </div>
+            </RevealBlock>
+          </div>
+        </section>
+
+        {/* Screen 3: Interactive Brutalist Spec & Benchmark Matrix + Footer */}
+        <SpecSheet onScrollTop={scrollToTop} />
       </main>
     </div>
   );

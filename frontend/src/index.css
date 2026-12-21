@@ -11,6 +11,19 @@
   border-radius: 0px !important;
 }
 
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
 html,
 body {
   margin: 0;
@@ -37,11 +50,11 @@ button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 [role="button"]:focus-visible {
-  outline: 1px solid var(--border-strong);
+  outline: 1px solid var(--accent-electric);
   outline-offset: 2px;
 }
 
-/* Sharp 2px indeterminate linear scan bar */
+/* Stark high-contrast indeterminate linear scan bar (white in dark mode, black in light mode) */
 @keyframes forensic-scan {
   0% {
     transform: translateX(-100%);
@@ -54,11 +67,80 @@ input:focus-visible,
 .forensic-scan-bar {
   width: 32%;
   height: 100%;
-  background-color: var(--text-primary);
+  background-color: var(--loading-bar);
   animation: forensic-scan 1.35s var(--easing-sharp) infinite;
 }
 
+/* Electric Royal Blue Interactive Flood Tile */
+.blueprint-flood-tile {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  transition:
+    background-color 240ms var(--ease-flood),
+    color 240ms var(--ease-flood),
+    border-color 240ms var(--ease-flood);
+}
+
+.blueprint-flood-tile:hover {
+  background-color: var(--accent-electric);
+  color: var(--accent-on-electric);
+}
+
+.blueprint-flood-tile .flood-muted {
+  color: var(--text-muted);
+  transition: color 240ms var(--ease-flood);
+}
+
+.blueprint-flood-tile .flood-secondary {
+  color: var(--text-secondary);
+  transition: color 240ms var(--ease-flood);
+}
+
+.blueprint-flood-tile .flood-divider {
+  border-color: var(--border-hairline);
+  transition: border-color 240ms var(--ease-flood);
+}
+
+.blueprint-flood-tile .flood-arrow {
+  transition: transform 240ms var(--ease-flood), color 240ms var(--ease-flood);
+}
+
+.blueprint-flood-tile:hover .flood-muted,
+.blueprint-flood-tile:hover .flood-secondary {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.blueprint-flood-tile:hover .flood-divider {
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.blueprint-flood-tile:hover .flood-arrow {
+  color: #FFFFFF;
+  transform: translate(3px, -3px);
+}
+
+/* Restrained Architectural Scroll Reveal */
+.reveal-block {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 480ms var(--ease-reveal),
+    transform 480ms var(--ease-reveal);
+  will-change: opacity, transform;
+}
+
+.reveal-block.is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  .reveal-block {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
   *,
   *::before,
   *::after {

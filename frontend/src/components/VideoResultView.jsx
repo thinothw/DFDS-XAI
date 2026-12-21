@@ -19,15 +19,16 @@ export default function VideoResultView({ result, requestId, modelInfo, deviceLa
     ['LATENCY', `${latencySec} s`],
   ];
 
-  const heatmaps = Array.isArray(result.gradcam_heatmaps) && result.gradcam_heatmaps.length > 0
-    ? result.gradcam_heatmaps
-    : [result.gradcam_heatmap];
+  const heatmaps =
+    Array.isArray(result.gradcam_heatmaps) && result.gradcam_heatmaps.length > 0
+      ? result.gradcam_heatmaps
+      : [result.gradcam_heatmap];
 
   return (
     <section aria-label="Video stream forensic result">
       <div className="border border-hairline bg-surface">
         {/* Top Bar */}
-        <div className="border-b border-hairline px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="border-b border-hairline px-5 py-3 flex flex-wrap items-center justify-between gap-2">
           <span className="font-mono text-[11px] tracking-[0.14em] text-secondary uppercase">
             VERDICT · TEMPORAL VIDEO STREAM
           </span>
@@ -42,7 +43,7 @@ export default function VideoResultView({ result, requestId, modelInfo, deviceLa
         {isHighVariance && (
           <div
             role="status"
-            className="border-b border-hairline border-l-2 border-l-warn bg-warn-bg px-4 py-2.5 flex flex-wrap items-center justify-between gap-2"
+            className="border-b border-hairline border-l-2 border-l-warn bg-warn-bg px-5 py-3 flex flex-wrap items-center justify-between gap-2"
           >
             <span className="font-mono font-semibold text-xs tracking-[0.1em] text-warn uppercase">
               HIGH VARIANCE FLAG
@@ -54,10 +55,10 @@ export default function VideoResultView({ result, requestId, modelInfo, deviceLa
         )}
 
         {/* Verdict + Constrained Probability Bar */}
-        <div className="p-4 sm:p-5 border-b border-hairline flex flex-col md:flex-row md:items-end md:justify-between gap-5">
+        <div className="p-5 sm:p-6 border-b border-hairline flex flex-col md:flex-row md:items-end md:justify-between gap-5">
           <div className="flex items-baseline gap-4">
             <div
-              className={`inline-flex items-center gap-2 px-2.5 py-1 border ${
+              className={`inline-flex items-center gap-2 px-3 py-1 border ${
                 isFake
                   ? 'border-fake bg-fake-bg text-fake'
                   : 'border-real bg-real-bg text-real'
@@ -70,10 +71,10 @@ export default function VideoResultView({ result, requestId, modelInfo, deviceLa
             </div>
 
             <div>
-              <div className="font-mono font-semibold text-3xl sm:text-4xl text-ink tabular-nums tracking-[-0.02em] leading-none">
+              <div className="font-mono font-bold text-3xl sm:text-4xl text-ink tabular-nums tracking-[-0.02em] leading-none">
                 {confidencePct}%
               </div>
-              <div className="font-mono text-[10px] tracking-[0.12em] text-muted uppercase mt-1">
+              <div className="font-mono text-[10px] tracking-[0.12em] text-muted uppercase mt-1.5">
                 WEIGHTED AGGREGATE CONFIDENCE
               </div>
             </div>
@@ -84,12 +85,12 @@ export default function VideoResultView({ result, requestId, modelInfo, deviceLa
               <div className="h-full bg-fake-accent" style={{ width: `${fakePct}%` }} />
               <div className="h-full bg-real" style={{ width: `${realPct}%` }} />
             </div>
-            <div className="flex items-center justify-between mt-1.5 font-mono text-[11px] tabular-nums">
+            <div className="flex items-center justify-between mt-2 font-mono text-[11px] tabular-nums">
               <span className="text-secondary">
-                WEIGHTED FAKE <strong className="text-ink font-medium">{fakePct}%</strong>
+                WEIGHTED FAKE <strong className="text-ink font-semibold">{fakePct}%</strong>
               </span>
               <span className="text-secondary">
-                WEIGHTED REAL <strong className="text-ink font-medium">{realPct}%</strong>
+                WEIGHTED REAL <strong className="text-ink font-semibold">{realPct}%</strong>
               </span>
             </div>
           </div>
@@ -98,7 +99,7 @@ export default function VideoResultView({ result, requestId, modelInfo, deviceLa
         {/* 5-Cell Telemetry Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-5 bg-hairline gap-[1px] border-b border-hairline">
           {stats.map(([label, val]) => (
-            <div key={label} className="bg-surface px-3.5 py-2.5 flex flex-col gap-0.5">
+            <div key={label} className="bg-surface px-4 py-3 flex flex-col gap-0.5">
               <span className="font-mono text-[10px] tracking-[0.12em] text-muted uppercase">
                 {label}
               </span>
@@ -111,7 +112,7 @@ export default function VideoResultView({ result, requestId, modelInfo, deviceLa
 
         {/* Temporal Frame Breakdown */}
         <div>
-          <div className="border-b border-hairline px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="border-b border-hairline px-5 py-3 flex flex-wrap items-center justify-between gap-2">
             <span className="font-mono text-[11px] tracking-[0.14em] text-secondary uppercase">
               TEMPORAL BREAKDOWN · SAMPLED FRAMES
             </span>
@@ -126,7 +127,7 @@ export default function VideoResultView({ result, requestId, modelInfo, deviceLa
               return (
                 <div
                   key={frame.frame_index}
-                  className="bg-canvas p-3 flex flex-col justify-between gap-1.5"
+                  className="bg-canvas hover:bg-surface p-3.5 flex flex-col justify-between gap-1.5 transition-colors duration-150"
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span className="font-mono text-[11px] text-muted tabular-nums">
@@ -156,7 +157,7 @@ export default function VideoResultView({ result, requestId, modelInfo, deviceLa
 
         {/* Representative Grad-CAM Attribution Grid */}
         <div>
-          <div className="border-b border-hairline px-4 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+          <div className="border-b border-hairline px-5 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
             <span className="font-mono text-[11px] tracking-[0.14em] text-secondary uppercase">
               GRAD-CAM ATTRIBUTION · TOP {heatmaps.length} REPRESENTATIVE FRAMES
             </span>
@@ -165,7 +166,7 @@ export default function VideoResultView({ result, requestId, modelInfo, deviceLa
             </span>
           </div>
 
-          <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-3 gap-4 justify-items-center">
+          <div className="p-5 sm:p-6 grid grid-cols-1 sm:grid-cols-3 gap-5 justify-items-center">
             {heatmaps.map((b64, index) => (
               <div key={index} className="w-full max-w-[260px]">
                 <div className="flex items-center justify-between mb-2">
@@ -190,14 +191,14 @@ export default function VideoResultView({ result, requestId, modelInfo, deviceLa
       </div>
 
       {/* Session Reset Bar */}
-      <div className="border border-t-0 border-hairline bg-subtle px-4 py-2.5 flex items-center justify-between gap-3">
+      <div className="border border-t-0 border-hairline bg-subtle px-5 py-3 flex items-center justify-between gap-3">
         <span className="font-mono text-[11px] tracking-[0.08em] text-secondary uppercase tabular-nums">
           VIDEO SESSION COMPLETE · {latencySec}S · {deviceLabel}
         </span>
         <button
           type="button"
           onClick={onReset}
-          className="border border-hairline hover:border-strong bg-canvas px-3.5 py-1.5 font-mono text-xs tracking-[0.1em] uppercase text-ink transition-colors duration-100 cursor-pointer"
+          className="border border-hairline hover:border-electric hover:bg-electric hover:text-white bg-canvas px-4 py-1.5 font-mono text-xs tracking-[0.12em] uppercase text-ink transition-colors duration-200 cursor-pointer"
         >
           NEW ANALYSIS
         </button>

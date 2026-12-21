@@ -1,18 +1,25 @@
 /*
- * DFDS-XAI Design Token System
- * Philosophy: Industrial Bauhaus / Swiss International Typographic + Dieter Rams Functionalist
- * Rules: Zero border-radius, zero gradients, zero blur, 1px hairline grid discipline, WCAG AA contrast.
+ * DFDS-XAI Editorial Bauhaus Design Token System (Phase 3.5)
+ * Philosophy: Swiss International Typographic + Industrial Bauhaus Blueprint
+ * Rules: Zero border-radius, zero gradients, zero blur, continuous 1px blueprint rails, Electric Royal Blue cover.
  */
 
 :root,
 [data-theme="dark"] {
-  /* Semantic Surface & Canvas Palette — Matte Obsidian & Brushed Steel */
+  /* Shared Electric Royal Blue Cover & Interactive Flood Accent */
+  --accent-electric: #0038FF;
+  --accent-electric-deep: #002CE0;
+  --accent-on-electric: #FFFFFF;
+  --accent-grid-line: rgba(255, 255, 255, 0.22);
+  --accent-grid-line-strong: rgba(255, 255, 255, 0.42);
+
+  /* Calm Workspace Surfaces Below the Fold — Matte Obsidian */
   --bg-canvas: #09090B;
-  --bg-surface: #111113;
+  --bg-surface: #101012;
   --bg-subtle: #18181B;
 
-  /* Structural Grid Hairlines */
-  --border-hairline: #27272A;
+  /* Structural Blueprint Hairlines */
+  --border-hairline: #242428;
   --border-strong: #3F3F46;
 
   /* Typographic Hierarchy */
@@ -20,10 +27,10 @@
   --text-secondary: #A1A1AA;
   --text-muted: #71717A;
 
-  /* Primary Action (Inverted High-Contrast Block) */
+  /* Primary Action & Stark Loading Bar */
   --cta-bg: #F4F4F5;
   --cta-text: #09090B;
-  --cta-hover: #FFFFFF;
+  --loading-bar: #FFFFFF;
 
   /* Forensic Signal Semantics */
   --signal-fake: #FF2E2E;
@@ -36,7 +43,7 @@
 
   /* Typography Families */
   --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono: 'Roboto Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* 4px Base Swiss Spacing Scale */
   --space-0: 0px;
@@ -51,25 +58,33 @@
   --space-12: 48px;
 
   /* Layout & Strict 0px Geometry */
-  --max-width-page: 1024px;
+  --max-width-rail: 1280px;
+  --header-height: 64px;
   --radius-none: 0px;
 
-  /* Purposeful Motion */
-  --duration-instant: 60ms;
-  --duration-fast: 140ms;
+  /* Motion Curves */
+  --ease-flood: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-reveal: cubic-bezier(0.16, 1, 0.3, 1);
   --easing-sharp: cubic-bezier(0.2, 0, 0, 1);
 
   color-scheme: dark;
 }
 
 [data-theme="light"] {
-  /* Semantic Surface & Canvas Palette — Pure Architectural White */
+  /* Shared Electric Royal Blue Cover & Interactive Flood Accent */
+  --accent-electric: #0038FF;
+  --accent-electric-deep: #002CE0;
+  --accent-on-electric: #FFFFFF;
+  --accent-grid-line: rgba(255, 255, 255, 0.22);
+  --accent-grid-line-strong: rgba(255, 255, 255, 0.42);
+
+  /* Calm Workspace Surfaces Below the Fold — Pure Architectural White */
   --bg-canvas: #FFFFFF;
-  --bg-surface: #F5F5F7;
+  --bg-surface: #F7F7F8;
   --bg-subtle: #ECECEF;
 
-  /* Structural Grid Hairlines */
-  --border-hairline: #E5E5E5;
+  /* Structural Blueprint Hairlines */
+  --border-hairline: #E2E2E6;
   --border-strong: #18181B;
 
   /* Typographic Hierarchy */
@@ -77,10 +92,10 @@
   --text-secondary: #52525B;
   --text-muted: #71717A;
 
-  /* Primary Action */
+  /* Primary Action & Stark High-Contrast Loading Bar */
   --cta-bg: #000000;
   --cta-text: #FFFFFF;
-  --cta-hover: #18181B;
+  --loading-bar: #000000;
 
   /* Forensic Signal Semantics */
   --signal-fake: #DC2626;
