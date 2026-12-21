@@ -1,52 +1,64 @@
 import { Fragment } from 'react';
 import RevealBlock from './RevealBlock';
 
-const PIPELINE_TILES = [
-  {
-    testId: 'pipeline-tile-1',
-    code: '01 // INGEST',
-    title: 'Streaming Validation',
-    rows: [
-      ['CAPS', 'IMG <= 50 MB · VID <= 500 MB'],
-      ['GUARDS', 'MAGIC-BYTE · <= 4096x4096 PX'],
-      ['HYGIENE', 'TRY/FINALLY TEMP PURGE · NO-STORE'],
-    ],
-    cellBorders: 'border-b lg:border-r border-hairline',
-  },
-  {
-    testId: 'pipeline-tile-2',
-    code: '02 // ISOLATE',
-    title: 'RetinaFace Alignment',
-    rows: [
-      ['DETECTOR', 'RETINAFACE CONF >= 0.90'],
-      ['GEOMETRY', 'MIN >= 50 PX · +20 PX PADDING'],
-      ['NORMALIZE', '260x260 BICUBIC · IMAGENET RGB'],
-    ],
-    cellBorders: 'border-b border-hairline',
-  },
-  {
-    testId: 'pipeline-tile-3',
-    code: '03 // INFER',
-    title: 'EfficientNet-B2 Run 5',
-    rows: [
-      ['HEAD', 'DROPOUT(0.3) -> LINEAR(1408, 2)'],
-      ['TRAINING', '2-PHASE AWS SAGEMAKER · EP 19'],
-      ['VIDEO AGG', '10 FRAMES · CONF-WEIGHTED · STD > 0.20'],
-    ],
-    cellBorders: 'border-b lg:border-b-0 lg:border-r border-hairline',
-  },
-  {
-    testId: 'pipeline-tile-4',
-    code: '04 // EXPLAIN',
-    title: 'Grad-CAM Attribution',
-    rows: [
-      ['HOOK LAYER', 'MODEL.FEATURES.8.0 (LAST CONV2D)'],
-      ['SAFETY', 'RLOCK GUARDED · ZERO-GRAD CLEANUP'],
-      ['OUTPUT', '1:1 CROP + HEATMAP / TOP-3 VIDEO'],
-    ],
-    cellBorders: '',
-  },
-];
+function buildPipelineTiles(modelInfo) {
+  const limits = modelInfo?.limits;
+  const maxImageMb = limits?.max_image_mb ?? 50;
+  const maxVideoMb = limits?.max_video_mb ?? 500;
+  const maxPixels = limits?.max_image_pixels ?? 64000000;
+  const maxMegapixels = Math.max(1, Math.round(maxPixels / 1_000_000));
+  const epoch = modelInfo?.checkpoint_epoch ?? 19;
+  const videoFrames = limits?.video_frames_sampled ?? 10;
+  const varianceFlag = (limits?.variance_flag_threshold ?? 0.2).toFixed(2);
+  const targetLayer = (modelInfo?.gradcam_target_layer || 'features.8.0').toUpperCase();
+
+  return [
+    {
+      testId: 'pipeline-tile-1',
+      code: '01 // INGEST',
+      title: 'Streaming Validation',
+      rows: [
+        ['CAPS', `IMG <= ${maxImageMb} MB · VID <= ${maxVideoMb} MB`],
+        ['GUARDS', `MAGIC-BYTE · <= ${maxMegapixels} MP`],
+        ['HYGIENE', 'TRY/FINALLY TEMP PURGE · NO-STORE'],
+      ],
+      cellBorders: 'border-b lg:border-r border-hairline',
+    },
+    {
+      testId: 'pipeline-tile-2',
+      code: '02 // ISOLATE',
+      title: 'RetinaFace Alignment',
+      rows: [
+        ['DETECTOR', 'RETINAFACE CONF >= 0.90'],
+        ['GEOMETRY', 'MIN >= 50 PX · +20 PX PADDING'],
+        ['NORMALIZE', '260x260 BICUBIC · IMAGENET RGB'],
+      ],
+      cellBorders: 'border-b border-hairline',
+    },
+    {
+      testId: 'pipeline-tile-3',
+      code: '03 // INFER',
+      title: 'EfficientNet-B2 Run 5',
+      rows: [
+        ['HEAD', 'DROPOUT(0.3) -> LINEAR(1408, 2)'],
+        ['TRAINING', `2-PHASE AWS SAGEMAKER · EP ${epoch}`],
+        ['VIDEO AGG', `${videoFrames} FRAMES · CONF-WEIGHTED · STD > ${varianceFlag}`],
+      ],
+      cellBorders: 'border-b lg:border-b-0 lg:border-r border-hairline',
+    },
+    {
+      testId: 'pipeline-tile-4',
+      code: '04 // EXPLAIN',
+      title: 'Grad-CAM Attribution',
+      rows: [
+        ['HOOK LAYER', `MODEL.${targetLayer} (LAST CONV2D)`],
+        ['SAFETY', 'RLOCK GUARDED · ZERO-GRAD CLEANUP'],
+        ['OUTPUT', '1:1 CROP + HEATMAP / TOP-3 VIDEO'],
+      ],
+      cellBorders: '',
+    },
+  ];
+}
 
 const PAIRED_BENCHMARK_ROWS = [
   {
@@ -91,7 +103,9 @@ const PAIRED_BENCHMARK_ROWS = [
   },
 ];
 
-export default function SpecSheet({ onScrollTop }) {
+export default function SpecSheet({ modelInfo, onScrollTop }) {
+  const pipelineTiles = buildPipelineTiles(modelInfo);
+
   return (
     <>
       {/* ================================================================ */}
@@ -123,7 +137,7 @@ export default function SpecSheet({ onScrollTop }) {
 
           <RevealBlock delayMs={60}>
             <div className="grid grid-cols-1 lg:grid-cols-4">
-              {PIPELINE_TILES.map((tile) => (
+              {pipelineTiles.map((tile) => (
                 <article
                   key={tile.code}
                   data-testid={tile.testId}

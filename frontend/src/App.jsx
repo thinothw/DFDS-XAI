@@ -126,6 +126,14 @@ export default function App() {
       setResult(response.data);
       setResultMediaType(mediaType);
       setRequestId(response.requestId);
+      if (engineStatus !== 'online' || modelInfo.device === 'OFFLINE') {
+        try {
+          const freshInfo = await fetchModelInfo();
+          setModelInfo(freshInfo);
+        } catch {
+          // Keep current metadata if refresh fails; status still updates below
+        }
+      }
       setEngineStatus('online');
     } catch (err) {
       setError(err);
@@ -135,7 +143,7 @@ export default function App() {
     } finally {
       setLoading(false);
     }
-  }, [file, mediaType, loading]);
+  }, [file, mediaType, loading, engineStatus, modelInfo.device]);
 
   useEffect(() => {
     if (result && resultSectionRef.current) {
@@ -143,10 +151,12 @@ export default function App() {
     }
   }, [result, scrollToSection]);
 
-  const deviceLabel = (modelInfo.device || 'CPU').toUpperCase();
+  const rawDevice = (modelInfo.device || 'CPU').toUpperCase();
+  const deviceLabel = rawDevice === 'OFFLINE' ? 'CPU' : rawDevice;
   const maxImageMb = modelInfo.limits?.max_image_mb ?? 50;
   const maxVideoMb = modelInfo.limits?.max_video_mb ?? 500;
-  const maxSidePx = Math.round(Math.sqrt(modelInfo.limits?.max_image_pixels ?? 16777216));
+  const maxPixels = modelInfo.limits?.max_image_pixels ?? 64000000;
+  const maxMegapixels = Math.max(1, Math.round(maxPixels / 1_000_000));
 
   return (
     <div className="min-h-screen bg-canvas text-ink flex flex-col">
@@ -189,7 +199,7 @@ export default function App() {
                 </div>
 
                 <div className="border border-hairline bg-surface px-3.5 py-2 font-mono text-[11px] tracking-[0.08em] text-secondary tabular-nums uppercase self-start md:self-auto">
-                  IMG &lt;= {maxImageMb}MB  /  VID &lt;= {maxVideoMb}MB  /  &lt;= {maxSidePx}PX
+                  IMG &lt;= {maxImageMb}MB  /  VID &lt;= {maxVideoMb}MB  /  &lt;= {maxMegapixels} MP
                 </div>
               </div>
             </RevealBlock>
@@ -235,7 +245,7 @@ export default function App() {
         </section>
 
         {/* Screen 3: Interactive Brutalist Spec & Row-Locked Benchmark Matrix + Footer */}
-        <SpecSheet onScrollTop={scrollToTop} />
+        <SpecSheet modelInfo={modelInfo} onScrollTop={scrollToTop} />
       </main>
     </div>
   );

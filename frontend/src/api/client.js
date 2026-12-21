@@ -22,7 +22,7 @@ export const FALLBACK_MODEL_INFO = {
   limits: {
     max_image_mb: 50,
     max_video_mb: 500,
-    max_image_pixels: 16777216,
+    max_image_pixels: 64000000,
     video_frames_sampled: 10,
     video_min_faces: 3,
     variance_flag_threshold: 0.2,
@@ -133,15 +133,6 @@ export function normalizeApiError(err) {
     detail: serverDetail || fallbackByStatus[status] || `Inference failed with HTTP status ${status}.`,
     requestId,
   };
-}
-
-export async function fetchHealth() {
-  try {
-    const res = await api.get('/health', { timeout: 6000 });
-    return res.data;
-  } catch (err) {
-    throw normalizeApiError(err);
-  }
 }
 
 export async function fetchModelInfo() {
