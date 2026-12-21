@@ -49,7 +49,7 @@ export default function VideoResultView({ result, requestId, modelInfo, deviceLa
               HIGH VARIANCE FLAG
             </span>
             <span className="font-mono text-[11px] text-ink tabular-nums">
-              INTER-FRAME STD DEV ({result.variance.toFixed(4)}) EXCEEDED {varianceLimit.toFixed(2)} THRESHOLD — MANUAL REVIEW RECOMMENDED.
+              INTER-FRAME STD DEV ({result.variance.toFixed(4)}) EXCEEDED {varianceLimit.toFixed(2)} THRESHOLD - MANUAL REVIEW RECOMMENDED.
             </span>
           </div>
         )}

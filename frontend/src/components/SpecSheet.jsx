@@ -273,7 +273,7 @@ export default function SpecSheet({ onScrollTop }) {
       {/* ================================================================ */}
       <footer className="w-full bg-canvas">
         <div className="w-full max-w-[1280px] mx-auto border-x border-hairline px-5 sm:px-8 lg:px-10 py-6 flex flex-wrap items-center justify-between gap-4 font-mono text-[11px] tracking-[0.12em] text-muted uppercase">
-          <span>DFDS—XAI · v2.0.0</span>
+          <span>DFDS-XAI · v2.0.0</span>
           <span>APACHE-2.0</span>
           <span>LOCAL INFERENCE WORKSPACE</span>
           <button

@@ -30,7 +30,6 @@ function getInitialTheme() {
 
 export default function App() {
   const [theme, setTheme] = useState(getInitialTheme);
-  const [overHero, setOverHero] = useState(true);
   const [modelInfo, setModelInfo] = useState(FALLBACK_MODEL_INFO);
   const [engineStatus, setEngineStatus] = useState('checking');
 
@@ -42,7 +41,6 @@ export default function App() {
   const [resultMediaType, setResultMediaType] = useState(null);
   const [requestId, setRequestId] = useState(null);
 
-  const heroRef = useRef(null);
   const resultSectionRef = useRef(null);
 
   const { scrollToSection, scrollToTop } = useSmoothScroll();
@@ -55,26 +53,6 @@ export default function App() {
       // Ignore storage quota or private-mode errors
     }
   }, [theme]);
-
-  useEffect(() => {
-    const heroEl = heroRef.current;
-    if (!heroEl || typeof IntersectionObserver === 'undefined') {
-      return undefined;
-    }
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        setOverHero(Boolean(entries[0]?.isIntersecting));
-      },
-      {
-        rootMargin: '-65px 0px 0px 0px',
-        threshold: 0,
-      },
-    );
-
-    observer.observe(heroEl);
-    return () => observer.disconnect();
-  }, []);
 
   useEffect(() => {
     let active = true;
@@ -174,7 +152,6 @@ export default function App() {
     <div className="min-h-screen bg-canvas text-ink flex flex-col">
       <Header
         theme={theme}
-        overHero={overHero}
         onToggleTheme={handleToggleTheme}
         onNavigate={scrollToSection}
         onScrollTop={scrollToTop}
@@ -182,11 +159,11 @@ export default function App() {
         deviceLabel={deviceLabel}
       />
 
-      {/* Screen 1: Full-Viewport Electric Royal Blue Cover (100svh) */}
+      {/* Screen 1: Forensic Instrument Hero (100svh) */}
       <HeroTelemetry
-        ref={heroRef}
         modelInfo={modelInfo}
-        onStartVerification={() => scrollToSection('#workspace')}
+        onLaunchVerification={() => scrollToSection('#workspace')}
+        onInspectBenchmarks={() => scrollToSection('#benchmarks')}
       />
 
       {/* Screen 2: Calm Forensic Workspace */}

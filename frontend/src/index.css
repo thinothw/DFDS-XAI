@@ -71,6 +71,27 @@ input:focus-visible,
   animation: forensic-scan 1.35s var(--easing-sharp) infinite;
 }
 
+/* Calm 1px vertical scanline sweep inside ForensicReticle */
+@keyframes reticle-sweep {
+  0% {
+    top: 0%;
+  }
+  100% {
+    top: 100%;
+  }
+}
+
+.forensic-reticle-scanline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0%;
+  height: 1px;
+  background-color: var(--accent-electric);
+  opacity: 0.75;
+  animation: reticle-sweep 6s linear infinite;
+}
+
 /* Electric Royal Blue Interactive Flood Tile */
 .blueprint-flood-tile {
   background-color: var(--bg-canvas);

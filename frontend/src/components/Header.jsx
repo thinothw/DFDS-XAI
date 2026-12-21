@@ -6,7 +6,6 @@ const NAV_ITEMS = [
 
 export default function Header({
   theme,
-  overHero,
   onToggleTheme,
   onNavigate,
   onScrollTop,
@@ -17,10 +16,10 @@ export default function Header({
   const isChecking = engineStatus === 'checking';
 
   const statusDotClass = isOnline
-    ? 'bg-[#10B981]'
+    ? 'bg-real'
     : isChecking
-      ? 'bg-[#F59E0B]'
-      : 'bg-[#FF2E2E]';
+      ? 'bg-warn'
+      : 'bg-fake';
 
   const statusLabel = isOnline
     ? `ONLINE · ${deviceLabel}`
@@ -28,47 +27,20 @@ export default function Header({
       ? 'CONNECTING'
       : 'OFFLINE';
 
-  const barThemeClass = overHero
-    ? 'bg-electric text-on-electric border-b border-electric-line'
-    : 'bg-canvas text-ink border-b border-hairline';
-
-  const railBorderClass = overHero ? 'border-electric-line' : 'border-hairline';
-
-  const navLinkClass = overHero
-    ? 'text-white/90 hover:text-white hover:bg-white/10'
-    : 'text-secondary hover:text-ink hover:bg-surface';
-
-  const tagClass = overHero
-    ? 'border-electric-line-strong text-white/90 bg-white/10'
-    : 'border-hairline text-secondary bg-surface';
-
-  const toggleClass = overHero
-    ? 'text-white hover:bg-white hover:text-[#0038FF]'
-    : 'text-ink hover:bg-electric hover:text-white';
-
   return (
-    <header
-      data-over-hero={overHero ? 'true' : 'false'}
-      className={`fixed top-0 left-0 right-0 z-50 h-16 transition-[background-color,color,border-color] duration-[260ms] ease-out ${barThemeClass}`}
-    >
-      <div
-        className={`w-full max-w-[1280px] mx-auto h-full border-x ${railBorderClass} flex items-stretch justify-between transition-colors duration-[260ms]`}
-      >
+    <header className="fixed top-0 left-0 right-0 z-50 h-16 bg-canvas text-ink border-b border-hairline">
+      <div className="w-full max-w-[1280px] mx-auto h-full border-x border-hairline flex items-stretch justify-between">
         {/* Left Cell: Wordmark */}
         <button
           type="button"
           onClick={onScrollTop}
           aria-label="Scroll to top"
-          className={`px-4 sm:px-6 flex items-center gap-2.5 border-r ${railBorderClass} bg-transparent text-current transition-colors duration-200 cursor-pointer shrink-0 ${
-            overHero ? 'hover:bg-white/10' : 'hover:bg-surface'
-          }`}
+          className="px-4 sm:px-6 flex items-center gap-2.5 border-r border-hairline bg-transparent text-ink hover:bg-surface transition-colors duration-150 cursor-pointer shrink-0"
         >
           <span className="font-sans font-extrabold text-sm sm:text-[15px] tracking-[-0.03em]">
-            DFDS—XAI
+            DFDS-XAI
           </span>
-          <span
-            className={`font-mono text-[10px] leading-none px-1.5 py-1 border tabular-nums transition-colors duration-[260ms] ${tagClass}`}
-          >
+          <span className="font-mono text-[10px] leading-none px-1.5 py-1 border border-hairline bg-surface text-secondary tabular-nums">
             v2.0
           </span>
         </button>
@@ -80,9 +52,9 @@ export default function Header({
               key={item.target}
               type="button"
               onClick={() => onNavigate(item.target)}
-              className={`px-5 flex items-center font-mono text-xs tracking-[0.14em] uppercase bg-transparent border-r ${railBorderClass} ${
-                idx === 0 ? `border-l ${railBorderClass}` : ''
-              } transition-colors duration-150 cursor-pointer ${navLinkClass}`}
+              className={`px-5 flex items-center font-mono text-xs tracking-[0.14em] uppercase bg-transparent text-secondary hover:bg-electric hover:text-on-electric border-r border-hairline ${
+                idx === 0 ? 'border-l border-hairline' : ''
+              } transition-colors duration-150 cursor-pointer`}
             >
               {item.label}
             </button>
@@ -93,10 +65,10 @@ export default function Header({
         <div className="flex items-stretch shrink-0">
           <div
             aria-live="polite"
-            className={`px-3 sm:px-5 flex items-center gap-2 border-l ${railBorderClass} transition-colors duration-[260ms]`}
+            className="px-3 sm:px-5 flex items-center gap-2 border-l border-hairline"
           >
             <span className={`w-[6px] h-[6px] inline-block shrink-0 ${statusDotClass}`} />
-            <span className="font-mono text-[11px] tracking-[0.1em] uppercase tabular-nums">
+            <span className="font-mono text-[11px] tracking-[0.1em] uppercase tabular-nums text-ink">
               {statusLabel}
             </span>
           </div>
@@ -105,7 +77,7 @@ export default function Header({
             type="button"
             onClick={onToggleTheme}
             aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
-            className={`px-3.5 sm:px-5 flex items-center gap-2 border-l ${railBorderClass} bg-transparent font-mono text-[11px] tracking-[0.12em] uppercase transition-colors duration-200 cursor-pointer ${toggleClass}`}
+            className="px-3.5 sm:px-5 flex items-center gap-2 border-l border-hairline bg-transparent text-ink hover:bg-electric hover:text-on-electric font-mono text-[11px] tracking-[0.12em] uppercase transition-colors duration-150 cursor-pointer"
           >
             <svg
               width="12"
