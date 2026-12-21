@@ -53,18 +53,18 @@ export default function Header({
           </button>
         </div>
 
-        {/* Cols 2-3 (25% -> 75%): Spaced Nav Links without internal vertical dividers */}
+        {/* Cols 2-3 (25% -> 75%): Flush 3-Column Full-Height Architectural Nav Grid */}
         <nav
           data-testid="header-col-2-3"
           aria-label="Primary sections"
-          className="hidden lg:flex lg:col-span-2 lg:border-r border-hairline items-center justify-center gap-10 px-6"
+          className="hidden lg:grid lg:col-span-2 grid-cols-3 h-full border-r border-[var(--border-hairline)] divide-x divide-[var(--border-hairline)]"
         >
           {NAV_ITEMS.map((item) => (
             <button
               key={item.target}
               type="button"
               onClick={() => onNavigate(item.target)}
-              className="px-2.5 py-1.5 font-mono text-xs tracking-[0.14em] uppercase bg-transparent text-secondary hover:bg-electric hover:text-on-electric transition-colors duration-150 cursor-pointer"
+              className="w-full h-full flex items-center justify-center rounded-none font-mono text-xs tracking-[0.14em] uppercase bg-transparent hover:bg-electric active:bg-electric-deep text-secondary hover:text-[#FFFFFF] active:text-[#FFFFFF] transition-colors duration-200 ease-out cursor-pointer"
             >
               {item.label}
             </button>
