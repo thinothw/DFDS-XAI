@@ -1,0 +1,95 @@
+/*
+ * DFDS-XAI Design Token System
+ * Philosophy: Industrial Bauhaus / Swiss International Typographic + Dieter Rams Functionalist
+ * Rules: Zero border-radius, zero gradients, zero blur, 1px hairline grid discipline, WCAG AA contrast.
+ */
+
+:root,
+[data-theme="dark"] {
+  /* Semantic Surface & Canvas Palette — Matte Obsidian & Brushed Steel */
+  --bg-canvas: #09090B;
+  --bg-surface: #111113;
+  --bg-subtle: #18181B;
+
+  /* Structural Grid Hairlines */
+  --border-hairline: #27272A;
+  --border-strong: #3F3F46;
+
+  /* Typographic Hierarchy */
+  --text-primary: #F4F4F5;
+  --text-secondary: #A1A1AA;
+  --text-muted: #71717A;
+
+  /* Primary Action (Inverted High-Contrast Block) */
+  --cta-bg: #F4F4F5;
+  --cta-text: #09090B;
+  --cta-hover: #FFFFFF;
+
+  /* Forensic Signal Semantics */
+  --signal-fake: #FF2E2E;
+  --signal-fake-accent: #FF2E2E;
+  --signal-fake-bg: rgba(255, 46, 46, 0.10);
+  --signal-real: #10B981;
+  --signal-real-bg: rgba(16, 185, 129, 0.10);
+  --signal-warn: #F59E0B;
+  --signal-warn-bg: rgba(245, 158, 11, 0.12);
+
+  /* Typography Families */
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* 4px Base Swiss Spacing Scale */
+  --space-0: 0px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Layout & Strict 0px Geometry */
+  --max-width-page: 1024px;
+  --radius-none: 0px;
+
+  /* Purposeful Motion */
+  --duration-instant: 60ms;
+  --duration-fast: 140ms;
+  --easing-sharp: cubic-bezier(0.2, 0, 0, 1);
+
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  /* Semantic Surface & Canvas Palette — Pure Architectural White */
+  --bg-canvas: #FFFFFF;
+  --bg-surface: #F5F5F7;
+  --bg-subtle: #ECECEF;
+
+  /* Structural Grid Hairlines */
+  --border-hairline: #E5E5E5;
+  --border-strong: #18181B;
+
+  /* Typographic Hierarchy */
+  --text-primary: #000000;
+  --text-secondary: #52525B;
+  --text-muted: #71717A;
+
+  /* Primary Action */
+  --cta-bg: #000000;
+  --cta-text: #FFFFFF;
+  --cta-hover: #18181B;
+
+  /* Forensic Signal Semantics */
+  --signal-fake: #DC2626;
+  --signal-fake-accent: #FF2E2E;
+  --signal-fake-bg: rgba(220, 38, 38, 0.08);
+  --signal-real: #059669;
+  --signal-real-bg: rgba(5, 150, 105, 0.08);
+  --signal-warn: #B45309;
+  --signal-warn-bg: rgba(180, 83, 9, 0.09);
+
+  color-scheme: light;
+}

@@ -1,85 +1,70 @@
-/* Inter from Google Fonts — weights 300, 400, 500 */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&display=swap');
+@import './styles/tokens.css';
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* ─── Design tokens ─────────────────────────────────────────── */
-:root {
-  --color-bg:           #06141B;
-  --color-card:         linear-gradient(160deg, rgba(30,50,65,0.75), rgba(17,33,45,0.6));
-  --color-text-primary: #9BA8AB;
-  --color-text-muted:   #4A5C6A;
-  --color-navy:         #253745;
-  --color-fake-dark:    #A32D2D;
-  --color-fake-light:   #F09595;
-  --color-real-dark:    #0F6E56;
-  --color-real-light:   #5DCAA5;
-  --color-variance:     #D4A030;
-}
-
-/* ─── Base reset ────────────────────────────────────────────── */
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
+  border-radius: 0px !important;
 }
 
+html,
 body {
   margin: 0;
   padding: 0;
-  font-family: 'Inter', sans-serif;
-  background-color: var(--color-bg);
-  color: var(--color-text-primary);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
 }
 
-/* ─── Spinner (UploadPanel inference state) ─────────────────── */
-@keyframes spin {
-  to { transform: rotate(360deg); }
+#root {
+  min-height: 100vh;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
 }
 
-.spinner {
-  width: 11px;
-  height: 11px;
-  border: 1.5px solid rgba(74, 92, 106, 0.25);
-  border-top-color: #4A5C6A;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-  flex-shrink: 0;
-  will-change: transform;
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
-/* ─── Progress bar fill animation ───────────────────────────── */
-/* Eases to ~85% and holds. Rerenders fresh each load because    */
-/* the containing element mounts only while imageLoading is true.*/
-@keyframes progress-fill {
-  0%   { width: 0% }
-  25%  { width: 38% }
-  55%  { width: 65% }
-  80%  { width: 79% }
-  100% { width: 85% }
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+[role="button"]:focus-visible {
+  outline: 1px solid var(--border-strong);
+  outline-offset: 2px;
 }
 
-.progress-loading {
+/* Sharp 2px indeterminate linear scan bar */
+@keyframes forensic-scan {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(350%);
+  }
+}
+
+.forensic-scan-bar {
+  width: 32%;
   height: 100%;
-  background: #253745;
-  border-radius: 2px;
-  animation: progress-fill 4s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+  background-color: var(--text-primary);
+  animation: forensic-scan 1.35s var(--easing-sharp) infinite;
 }
 
-/* ─── Fade-in for results panels ─────────────────────────────── */
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-.fade-in {
-  animation: fadeIn 0.3s ease-in;
-}
-
-/* ─── Mobile global guards ───────────────────────────────────── */
-@media (max-width: 767px) {
-  body {
-    overflow-x: hidden;
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
