@@ -199,7 +199,7 @@ export default function App() {
                 </div>
 
                 <div className="border border-hairline bg-surface px-3.5 py-2 font-mono text-[11px] tracking-[0.08em] text-secondary tabular-nums uppercase self-start md:self-auto">
-                  IMG &lt;= {maxImageMb}MB  /  VID &lt;= {maxVideoMb}MB  /  &lt;= {maxMegapixels} MP
+                  IMG MAX {maxImageMb} MB  /  VID MAX {maxVideoMb} MB  /  MAX {maxMegapixels} MP
                 </div>
               </div>
             </RevealBlock>

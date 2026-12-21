@@ -18,8 +18,8 @@ function buildPipelineTiles(modelInfo) {
       code: '01 // INGEST',
       title: 'Streaming Validation',
       rows: [
-        ['CAPS', `IMG <= ${maxImageMb} MB · VID <= ${maxVideoMb} MB`],
-        ['GUARDS', `MAGIC-BYTE · <= ${maxMegapixels} MP`],
+        ['CAPS', `IMG MAX ${maxImageMb} MB · VID MAX ${maxVideoMb} MB`],
+        ['GUARDS', `MAGIC-BYTE CHECK · MAX ${maxMegapixels} MP DECODE GUARD`],
         ['HYGIENE', 'TRY/FINALLY TEMP PURGE · NO-STORE'],
       ],
       cellBorders: 'border-b lg:border-r border-hairline',

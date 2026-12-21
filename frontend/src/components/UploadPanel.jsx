@@ -63,6 +63,12 @@ export default function UploadPanel({
     }
   }
 
+  const isCaptureGuidance = error?.status === 400;
+  const noticeLabel = isCaptureGuidance ? 'CAPTURE GUIDANCE' : error?.codeLabel || 'ERROR';
+  const noticeDetail = isCaptureGuidance
+    ? 'No clear forward-facing face detected. Upload a well-lit frontal portrait with full face visibility.'
+    : error?.detail;
+
   return (
     <div className="border border-hairline bg-surface" aria-label="Media upload workspace">
       <input
@@ -190,12 +196,18 @@ export default function UploadPanel({
 
       {error && !loading && (
         <div
-          role="alert"
-          className="border-t border-hairline border-l-2 border-l-fake bg-fake-bg px-5 sm:px-8 py-3.5"
+          role={isCaptureGuidance ? 'status' : 'alert'}
+          className={`border-t border-hairline border-l-2 px-5 sm:px-8 py-3.5 ${
+            isCaptureGuidance ? 'border-l-warn bg-warn-bg' : 'border-l-fake bg-fake-bg'
+          }`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-            <span className="font-mono font-semibold text-[11px] tracking-[0.12em] text-fake uppercase">
-              {error.codeLabel || 'ERROR'}
+            <span
+              className={`font-mono font-semibold text-[11px] tracking-[0.12em] uppercase ${
+                isCaptureGuidance ? 'text-warn' : 'text-fake'
+              }`}
+            >
+              {noticeLabel}
             </span>
             {error.requestId && (
               <span className="font-mono text-[11px] text-secondary tabular-nums">
@@ -204,7 +216,7 @@ export default function UploadPanel({
             )}
           </div>
           <p className="font-mono text-xs text-ink m-0 leading-relaxed">
-            {error.detail}
+            {noticeDetail}
           </p>
         </div>
       )}
