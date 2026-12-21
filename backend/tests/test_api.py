@@ -1,9 +1,11 @@
+import asyncio
 from dataclasses import replace
 import io
 from pathlib import Path
 import sys
 from typing import List
 from unittest.mock import MagicMock
+import warnings
 
 from fastapi.testclient import TestClient
 import numpy as np
@@ -17,6 +19,7 @@ if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
 import app.main as main_module
+import app.services.preprocess as preprocess_module
 import app.services.video as video_module
 
 
@@ -77,6 +80,7 @@ def test_system_endpoints_and_headers(client: TestClient) -> None:
     assert main_module.settings.backend_dir.name == "backend"
     assert main_module.settings.model_path.parent.name == "models"
     assert main_module.settings.temp_dir.parent.name == "backend"
+    assert main_module.settings.max_image_pixels == 64_000_000
 
     for path in ("/", "/health"):
         resp = client.get(path, headers={"Origin": "http://localhost:5173"})
@@ -103,6 +107,7 @@ def test_system_endpoints_and_headers(client: TestClient) -> None:
     assert info["gradcam_target_layer"] == "features.8.0"
     assert info["checkpoint_epoch"] == 19
     assert info["checkpoint_phase"] == 2
+    assert info["limits"]["max_image_pixels"] == 64_000_000
 
     metrics = info["metrics"]
     assert metrics["in_domain_accuracy"] == pytest.approx(0.9600)
@@ -397,3 +402,188 @@ def test_startup_sweep_removes_seeded_stale_temp_files(
         assert not stale_file.exists()
 
     assert _non_gitkeep_temp_files(temp_dir) == []
+
+
+def test_detect_and_crop_face_fallback_padding_and_highres_downscale(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # 1. Tight 260x260 face: Pass 1 returns empty -> Pass 2 runs on padded 390x390 and clamps back to [0, 260]
+    tight_bgr = np.full((260, 260, 3), (40, 90, 160), dtype=np.uint8)
+    seen_shapes: List[tuple] = []
+
+    def fake_detect_tight(img: np.ndarray):
+        seen_shapes.append(img.shape)
+        if len(seen_shapes) == 1:
+            return {}
+        # pad = max(64, round(0.25 * 260)) = 65 -> padded shape (390, 390, 3)
+        # Box extends into top/bottom border: y1=50 (-15), y2=335 (270), x1=115 (50), x2=275 (210)
+        return {"face_1": {"score": 0.9997, "facial_area": [115, 50, 275, 335]}}
+
+    monkeypatch.setattr(preprocess_module.RetinaFace, "detect_faces", fake_detect_tight)
+    res_tight = preprocess_module.detect_and_crop_face(tight_bgr)
+    assert res_tight is not None
+    crop_pil, conf = res_tight
+    assert seen_shapes == [(260, 260, 3), (390, 390, 3)]
+    assert conf == pytest.approx(0.9997)
+    # Clamped box [50, 0, 210, 260] + 20px padding -> [30, 0, 230, 260] -> width 200, height 260
+    assert crop_pil.size == (200, 260)
+    # Verify crop comes strictly from original RGB pixels (160, 90, 40)
+    assert crop_pil.getpixel((0, 0)) == (160, 90, 40)
+    assert crop_pil.getpixel((199, 259)) == (160, 90, 40)
+
+    # 2. High-res 3200x2400 portrait: pre-downscaled to 1600x1200 (scale=0.5), cropped from full-res original
+    highres_bgr = np.zeros((2400, 3200, 3), dtype=np.uint8)
+    highres_bgr[1000:1800, 1200:1800] = (15, 210, 45)  # BGR -> RGB (45, 210, 15)
+    highres_shapes: List[tuple] = []
+
+    def fake_detect_highres(img: np.ndarray):
+        highres_shapes.append(img.shape)
+        return {"face_1": {"score": 0.995, "facial_area": [600, 500, 900, 900]}}
+
+    monkeypatch.setattr(preprocess_module.RetinaFace, "detect_faces", fake_detect_highres)
+    res_highres = preprocess_module.detect_and_crop_face(highres_bgr)
+    assert res_highres is not None
+    hr_crop, hr_conf = res_highres
+    assert highres_shapes == [(1200, 1600, 3)]
+    assert hr_conf == pytest.approx(0.995)
+    # Rescaled [1200, 1000, 1800, 1800] + 20px pad -> [1180, 980, 1820, 1820] -> (640, 840)
+    assert hr_crop.size == (640, 840)
+    assert hr_crop.getpixel((320, 420)) == (45, 210, 15)
+
+
+def test_validate_image_dimensions_suppresses_pillow_bomb_warning_below_64mp(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    dummy_file = tmp_path / "photo_48mp.jpg"
+    dummy_file.write_bytes(b"\xff\xd8\xff\xd9")
+
+    class _FakeImgCtx:
+        size = (8064, 6048)  # 48,771,072 px (< 64,000,000)
+
+        def __enter__(self):
+            warnings.warn("48MP warning", Image.DecompressionBombWarning)
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+    monkeypatch.setattr(preprocess_module.Image, "open", lambda _p: _FakeImgCtx())
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        dims = preprocess_module.validate_image_dimensions(dummy_file, 64_000_000)
+
+    assert dims == (8064, 6048)
+    bomb_warnings = [w for w in caught if issubclass(w.category, Image.DecompressionBombWarning)]
+    assert bomb_warnings == []
+
+    with pytest.raises(preprocess_module.ImageTooLargeError):
+        preprocess_module.validate_image_dimensions(dummy_file, 40_000_000)
+
+
+def test_predict_image_honors_custom_fake_threshold(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sample_face = Image.new("RGB", (80, 80), color=(180, 140, 120))
+    captured_class_idx: List[int] = []
+
+    monkeypatch.setattr(
+        main_module,
+        "settings",
+        replace(main_module.settings, fake_threshold=0.80),
+    )
+    monkeypatch.setattr(main_module, "detect_and_crop_face", lambda _bgr: (sample_face, 0.99))
+    # argmax would return 0 ("Fake"), but fake_prob=0.65 < fake_threshold=0.80 -> must be "Real"
+    monkeypatch.setattr(main_module, "run_inference", lambda _tensor: (0.65, 0.35, 0))
+
+    def fake_gradcam(_model, _device, _tensor, class_idx: int) -> str:
+        captured_class_idx.append(class_idx)
+        return "ZHVtbXlfY2Ft"
+
+    monkeypatch.setattr(main_module, "generate_gradcam_b64", fake_gradcam)
+
+    resp = client.post(
+        "/predict/image",
+        files={"file": ("face.png", _make_png_bytes(64, 64), "image/png")},
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["prediction"] == "Real"
+    assert body["fake_probability"] == pytest.approx(0.65)
+    assert body["real_probability"] == pytest.approx(0.35)
+    assert body["confidence"] == pytest.approx(0.35)
+    assert captured_class_idx == [1]
+
+
+def test_fragmented_upload_chunks_pass_magic_byte_validation(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Force 3-byte read chunks (< 12 bytes required for full magic-byte buffer)
+    monkeypatch.setattr(
+        main_module,
+        "settings",
+        replace(main_module.settings, upload_chunk_bytes=3),
+    )
+    sample_face = Image.new("RGB", (80, 80), color=(190, 150, 130))
+    monkeypatch.setattr(main_module, "detect_and_crop_face", lambda _bgr: (sample_face, 0.97))
+    monkeypatch.setattr(main_module, "run_inference", lambda _tensor: (0.10, 0.90, 1))
+    monkeypatch.setattr(main_module, "generate_gradcam_b64", lambda *_a, **_kw: "ZHVtbXlfY2Ft")
+
+    # 1. End-to-end /predict/image with 3-byte streaming chunks on a valid WEBP (12-byte RIFF....WEBP header)
+    webp_buf = io.BytesIO()
+    Image.new("RGB", (64, 64), color=(100, 120, 140)).save(webp_buf, format="WEBP")
+    webp_bytes = webp_buf.getvalue()
+    assert webp_bytes[:4] == b"RIFF" and webp_bytes[8:12] == b"WEBP"
+
+    ok_resp = client.post(
+        "/predict/image",
+        files={"file": ("fragmented.webp", webp_bytes, "image/webp")},
+    )
+    assert ok_resp.status_code == 200
+    assert ok_resp.json()["prediction"] == "Real"
+
+    # 2. Direct _save_upload_validated check with custom 2-byte chunked async reader & spoofed short EOF
+    class _FragmentedUpload:
+        def __init__(self, filename: str, chunks: List[bytes]) -> None:
+            self.filename = filename
+            self._chunks = list(chunks)
+            self.closed = False
+
+        async def read(self, _size: int = -1) -> bytes:
+            return self._chunks.pop(0) if self._chunks else b""
+
+        async def close(self) -> None:
+            self.closed = True
+
+    valid_upload = _FragmentedUpload(
+        "tiny.png",
+        [b"\x89P", b"NG", b"\r\n", b"\x1a\n", b"payload"],
+    )
+    saved_path = asyncio.run(
+        main_module._save_upload_validated(
+            valid_upload,  # type: ignore[arg-type]
+            allowed_exts={".png"},
+            max_bytes=1024,
+            media_type="image",
+        )
+    )
+    assert saved_path.is_file()
+    assert valid_upload.closed is True
+    saved_path.unlink(missing_ok=True)
+
+    short_invalid = _FragmentedUpload("bad.png", [b"ba", b"d!"])
+    with pytest.raises(main_module.HTTPException) as exc_info:
+        asyncio.run(
+            main_module._save_upload_validated(
+                short_invalid,  # type: ignore[arg-type]
+                allowed_exts={".png"},
+                max_bytes=1024,
+                media_type="image",
+            )
+        )
+    assert exc_info.value.status_code == 415
+    assert short_invalid.closed is True
+    assert _non_gitkeep_temp_files(main_module.settings.temp_dir) == []

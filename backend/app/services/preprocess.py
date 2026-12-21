@@ -2,7 +2,8 @@ import base64
 import io
 import os
 from pathlib import Path
-from typing import Optional, Tuple, Union
+from typing import Any, Optional, Tuple, Union
+import warnings
 
 os.environ.setdefault("TF_USE_LEGACY_KERAS", "1")
 
@@ -19,6 +20,9 @@ _CONFIDENCE_THRESHOLD = 0.90
 _MIN_FACE_PX = 50
 _PADDING = 20
 _INPUT_SIZE = 260
+_MAX_DETECT_SIDE = 1600
+_FALLBACK_MIN_PAD_PX = 64
+_FALLBACK_PAD_RATIO = 0.25
 
 _IMAGENET_MEAN = [0.485, 0.456, 0.406]
 _IMAGENET_STD = [0.229, 0.224, 0.225]
@@ -45,8 +49,10 @@ def validate_image_dimensions(image_path: Path, max_pixels: int) -> Tuple[int, i
     reject decompression bombs and malformed image headers.
     """
     try:
-        with Image.open(image_path) as img:
-            width, height = img.size
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", Image.DecompressionBombWarning)
+            with Image.open(image_path) as img:
+                width, height = img.size
     except Image.DecompressionBombError as exc:
         raise ImageTooLargeError("Image pixel dimensions exceed maximum allowed limit.") from exc
     except Exception as exc:
@@ -63,15 +69,18 @@ def validate_image_dimensions(image_path: Path, max_pixels: int) -> Tuple[int, i
     return width, height
 
 
-def detect_and_crop_face(image_bgr: np.ndarray) -> Optional[Tuple[Image.Image, float]]:
-    """
-    Runs RetinaFace on a BGR numpy array.
-    Returns (RGB PIL crop, detection confidence) for the highest-confidence face
-    that meets the thresholds, or None if no qualifying face is found.
-    """
+def _run_retinaface(image_bgr: np.ndarray) -> Any:
     with INFERENCE_LOCK:
-        detections = RetinaFace.detect_faces(image_bgr)
+        return RetinaFace.detect_faces(image_bgr)
 
+
+def _extract_best_box(
+    detections: Any,
+    pad: int,
+    scale: float,
+    orig_w: int,
+    orig_h: int,
+) -> Optional[Tuple[Tuple[int, int, int, int], float]]:
     if not isinstance(detections, dict):
         return None
 
@@ -83,24 +92,89 @@ def detect_and_crop_face(image_bgr: np.ndarray) -> Optional[Tuple[Image.Image, f
         if conf < _CONFIDENCE_THRESHOLD:
             continue
 
-        x1, y1, x2, y2 = face_data["facial_area"]
-        w, h = x2 - x1, y2 - y1
-        if w < _MIN_FACE_PX or h < _MIN_FACE_PX:
+        raw_x1, raw_y1, raw_x2, raw_y2 = face_data["facial_area"]
+        ox1 = (float(raw_x1) - float(pad)) / scale
+        oy1 = (float(raw_y1) - float(pad)) / scale
+        ox2 = (float(raw_x2) - float(pad)) / scale
+        oy2 = (float(raw_y2) - float(pad)) / scale
+
+        x1 = max(0, min(orig_w, int(round(ox1))))
+        y1 = max(0, min(orig_h, int(round(oy1))))
+        x2 = max(0, min(orig_w, int(round(ox2))))
+        y2 = max(0, min(orig_h, int(round(oy2))))
+
+        if (x2 - x1) < _MIN_FACE_PX or (y2 - y1) < _MIN_FACE_PX:
             continue
 
         if conf > best_conf:
             best_conf = conf
-            best_box = (int(x1), int(y1), int(x2), int(y2))
+            best_box = (x1, y1, x2, y2)
 
     if best_box is None:
         return None
+    return best_box, best_conf
 
-    img_h, img_w = image_bgr.shape[:2]
+
+def detect_and_crop_face(image_bgr: np.ndarray) -> Optional[Tuple[Image.Image, float]]:
+    """
+    Runs RetinaFace on a BGR numpy array with pre-downscaling for >1600px inputs
+    and a proportional border-padded fallback pass for tightly cropped faces.
+    Returns (RGB PIL crop, detection confidence) cropped strictly from the
+    original unpadded full-resolution image, or None if no qualifying face exists.
+    """
+    orig_h, orig_w = image_bgr.shape[:2]
+    if orig_h <= 0 or orig_w <= 0:
+        return None
+
+    max_orig_side = max(orig_h, orig_w)
+    if max_orig_side > _MAX_DETECT_SIDE:
+        scale = float(_MAX_DETECT_SIDE) / float(max_orig_side)
+        det_w = max(1, int(round(orig_w * scale)))
+        det_h = max(1, int(round(orig_h * scale)))
+        detect_img = cv2.resize(image_bgr, (det_w, det_h), interpolation=cv2.INTER_AREA)
+    else:
+        scale = 1.0
+        det_h, det_w = orig_h, orig_w
+        detect_img = image_bgr
+
+    detections = _run_retinaface(detect_img)
+    match = _extract_best_box(
+        detections,
+        pad=0,
+        scale=scale,
+        orig_w=orig_w,
+        orig_h=orig_h,
+    )
+
+    if match is None:
+        pad = max(_FALLBACK_MIN_PAD_PX, int(round(_FALLBACK_PAD_RATIO * max(det_h, det_w))))
+        border_mode = cv2.BORDER_REFLECT_101 if min(det_h, det_w) > 1 else cv2.BORDER_CONSTANT
+        padded_img = cv2.copyMakeBorder(
+            detect_img,
+            pad,
+            pad,
+            pad,
+            pad,
+            borderType=border_mode,
+        )
+        padded_detections = _run_retinaface(padded_img)
+        match = _extract_best_box(
+            padded_detections,
+            pad=pad,
+            scale=scale,
+            orig_w=orig_w,
+            orig_h=orig_h,
+        )
+
+    if match is None:
+        return None
+
+    best_box, best_conf = match
     x1, y1, x2, y2 = best_box
     x1 = max(0, x1 - _PADDING)
     y1 = max(0, y1 - _PADDING)
-    x2 = min(img_w, x2 + _PADDING)
-    y2 = min(img_h, y2 + _PADDING)
+    x2 = min(orig_w, x2 + _PADDING)
+    y2 = min(orig_h, y2 + _PADDING)
 
     crop_bgr = image_bgr[y1:y2, x1:x2]
     crop_rgb = cv2.cvtColor(crop_bgr, cv2.COLOR_BGR2RGB)

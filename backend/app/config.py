@@ -67,7 +67,7 @@ def load_settings() -> Settings:
         max_video_mb=max_video_mb,
         max_image_bytes=max_image_mb * 1024 * 1024,
         max_video_bytes=max_video_mb * 1024 * 1024,
-        max_image_pixels=int(os.getenv("MAX_IMAGE_PIXELS", "16777216")),
+        max_image_pixels=int(os.getenv("MAX_IMAGE_PIXELS", "64000000")),
         upload_chunk_bytes=int(os.getenv("UPLOAD_CHUNK_BYTES", "1048576")),
         log_level=os.getenv("LOG_LEVEL", "INFO").strip().upper() or "INFO",
         app_version="2.0.0",

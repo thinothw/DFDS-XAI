@@ -71,7 +71,7 @@ class InferenceLimits(BaseModel):
     max_image_pixels: int = Field(
         ...,
         ge=1,
-        description="Maximum allowed decoded image pixel area (width * height).",
+        description="Maximum allowed decoded image pixel area (width * height, default 64 MP).",
     )
     video_frames_sampled: int = Field(
         ...,

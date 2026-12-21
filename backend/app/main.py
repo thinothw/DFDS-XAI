@@ -58,6 +58,7 @@ logger = logging.getLogger("dfds.api")
 _ALLOWED_IMAGE_EXT: Set[str] = {".jpg", ".jpeg", ".png", ".webp"}
 _ALLOWED_VIDEO_EXT: Set[str] = {".mp4", ".mov", ".avi", ".mkv"}
 _MP4_MOV_ATOMS = (b"ftyp", b"moov", b"mdat", b"wide", b"free")
+_MAGIC_HEADER_BYTES = 12
 
 _OPENAPI_TAGS = [
     {
@@ -269,6 +270,7 @@ async def _save_upload_validated(
     dest = settings.temp_dir / f"{uuid.uuid4().hex}{ext}"
     chunk_size = min(settings.upload_chunk_bytes, max(64, max_bytes + 1))
     total_bytes = 0
+    header_buf = bytearray()
     checked_header = False
 
     try:
@@ -278,15 +280,26 @@ async def _save_upload_validated(
                 if not chunk:
                     if total_bytes == 0:
                         raise HTTPException(status_code=422, detail="Uploaded file is empty.")
+                    if not checked_header:
+                        if not _validate_magic_bytes(bytes(header_buf), media_type):
+                            raise HTTPException(
+                                status_code=415,
+                                detail=f"File signature does not match an allowed {media_type} format.",
+                            )
+                        checked_header = True
                     break
 
                 if not checked_header:
-                    if not _validate_magic_bytes(chunk, media_type):
-                        raise HTTPException(
-                            status_code=415,
-                            detail=f"File signature does not match an allowed {media_type} format.",
-                        )
-                    checked_header = True
+                    needed = _MAGIC_HEADER_BYTES - len(header_buf)
+                    if needed > 0:
+                        header_buf.extend(chunk[:needed])
+                    if len(header_buf) >= _MAGIC_HEADER_BYTES:
+                        if not _validate_magic_bytes(bytes(header_buf), media_type):
+                            raise HTTPException(
+                                status_code=415,
+                                detail=f"File signature does not match an allowed {media_type} format.",
+                            )
+                        checked_header = True
 
                 total_bytes += len(chunk)
                 if total_bytes > max_bytes:
@@ -322,48 +335,52 @@ def _run_image_pipeline(tmp_path: Path) -> ImagePredictionResponse:
     start_perf = time.perf_counter()
 
     try:
-        validate_image_dimensions(tmp_path, settings.max_image_pixels)
-    except ImageTooLargeError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
-    except ValueError as exc:
-        raise HTTPException(status_code=422, detail=str(exc)) from exc
+        try:
+            validate_image_dimensions(tmp_path, settings.max_image_pixels)
+        except ImageTooLargeError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
-    image_bgr = cv2.imread(str(tmp_path), cv2.IMREAD_COLOR)
-    if image_bgr is None:
-        raise HTTPException(status_code=422, detail="File could not be decoded as an image.")
+        image_bgr = cv2.imread(str(tmp_path), cv2.IMREAD_COLOR)
+        if image_bgr is None:
+            raise HTTPException(status_code=422, detail="File could not be decoded as an image.")
 
-    detected = detect_and_crop_face(image_bgr)
-    if detected is None:
-        raise HTTPException(
-            status_code=400,
-            detail="No face detected in the image. Ensure the image contains a clear, forward-facing face.",
+        detected = detect_and_crop_face(image_bgr)
+        if detected is None:
+            raise HTTPException(
+                status_code=400,
+                detail="No face detected in the image. Ensure the image contains a clear, forward-facing face.",
+            )
+        pil_face, _face_conf = detected
+
+        cropped_face_b64 = encode_face_crop_b64(pil_face)
+        face_tensor = preprocess_face(pil_face)
+
+        with INFERENCE_LOCK:
+            fake_prob, real_prob, _predicted_class = run_inference(face_tensor)
+            fake_p = round(_clamp01(fake_prob), 6)
+            real_p = round(_clamp01(real_prob), 6)
+            is_fake = fake_p >= settings.fake_threshold
+            class_idx = 0 if is_fake else 1
+            model, device = get_model()
+            gradcam_b64 = generate_gradcam_b64(model, device, face_tensor, class_idx=class_idx)
+
+        label: Literal["Fake", "Real"] = "Fake" if is_fake else "Real"
+        confidence = fake_p if is_fake else real_p
+        elapsed_ms = round((time.perf_counter() - start_perf) * 1000.0, 2)
+
+        return ImagePredictionResponse(
+            prediction=label,
+            confidence=confidence,
+            fake_probability=fake_p,
+            real_probability=real_p,
+            inference_time_ms=elapsed_ms,
+            cropped_face=cropped_face_b64,
+            gradcam_heatmap=gradcam_b64,
         )
-    pil_face, _face_conf = detected
-
-    cropped_face_b64 = encode_face_crop_b64(pil_face)
-    face_tensor = preprocess_face(pil_face)
-
-    with INFERENCE_LOCK:
-        fake_prob, real_prob, predicted_class = run_inference(face_tensor)
-        model, device = get_model()
-        gradcam_b64 = generate_gradcam_b64(model, device, face_tensor, class_idx=predicted_class)
-
-    is_fake = predicted_class == 0
-    label: Literal["Fake", "Real"] = "Fake" if is_fake else "Real"
-    fake_p = round(_clamp01(fake_prob), 6)
-    real_p = round(_clamp01(real_prob), 6)
-    confidence = fake_p if is_fake else real_p
-    elapsed_ms = round((time.perf_counter() - start_perf) * 1000.0, 2)
-
-    return ImagePredictionResponse(
-        prediction=label,
-        confidence=confidence,
-        fake_probability=fake_p,
-        real_probability=real_p,
-        inference_time_ms=elapsed_ms,
-        cropped_face=cropped_face_b64,
-        gradcam_heatmap=gradcam_b64,
-    )
+    finally:
+        clear_device_cache()
 
 
 def _run_video_pipeline(tmp_path: Path) -> VideoPredictionResponse:
