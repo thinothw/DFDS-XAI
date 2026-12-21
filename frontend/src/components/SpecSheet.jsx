@@ -1,7 +1,9 @@
+import { Fragment } from 'react';
 import RevealBlock from './RevealBlock';
 
 const PIPELINE_TILES = [
   {
+    testId: 'pipeline-tile-1',
     code: '01 // INGEST',
     title: 'Streaming Validation',
     rows: [
@@ -9,9 +11,10 @@ const PIPELINE_TILES = [
       ['GUARDS', 'MAGIC-BYTE · <= 4096x4096 PX'],
       ['HYGIENE', 'TRY/FINALLY TEMP PURGE · NO-STORE'],
     ],
-    cellBorders: 'border-b md:border-r border-hairline',
+    cellBorders: 'border-b lg:border-r border-hairline',
   },
   {
+    testId: 'pipeline-tile-2',
     code: '02 // ISOLATE',
     title: 'RetinaFace Alignment',
     rows: [
@@ -22,6 +25,7 @@ const PIPELINE_TILES = [
     cellBorders: 'border-b border-hairline',
   },
   {
+    testId: 'pipeline-tile-3',
     code: '03 // INFER',
     title: 'EfficientNet-B2 Run 5',
     rows: [
@@ -29,9 +33,10 @@ const PIPELINE_TILES = [
       ['TRAINING', '2-PHASE AWS SAGEMAKER · EP 19'],
       ['VIDEO AGG', '10 FRAMES · CONF-WEIGHTED · STD > 0.20'],
     ],
-    cellBorders: 'border-b md:border-b-0 md:border-r border-hairline',
+    cellBorders: 'border-b lg:border-b-0 lg:border-r border-hairline',
   },
   {
+    testId: 'pipeline-tile-4',
     code: '04 // EXPLAIN',
     title: 'Grad-CAM Attribution',
     rows: [
@@ -43,21 +48,47 @@ const PIPELINE_TILES = [
   },
 ];
 
-const INTEGRITY_LEDGER = [
-  ['CORPUS VOLUME', '142,837 FACES (260x260 RGB)'],
-  ['SPLIT RATIO', '70 / 15 / 15 (99,910 / 21,611 / 21,316)'],
-  ['IDENTITY LEAKAGE', '0 (UNDIRECTED GRAPH ISOLATION)'],
-  ['BLUR FILTER', 'LAPLACIAN VAR >= 25.0'],
-  ['DEDUPLICATION', 'BK-TREE PHASH HAMMING <= 2'],
-  ['CHECKPOINT', 'BEST_EFFNETB2.PTH (WEIGHTS_ONLY)'],
-];
-
-const CROSS_DOMAIN_METHODS = [
-  { method: 'MidJourney', domain: 'DIFFUSION EFS', n: 742, acc: 93.13, auc: '0.9961' },
-  { method: 'CollabDiff', domain: 'DIFFUSION EFS', n: 800, acc: 83.13, auc: '0.9709' },
-  { method: 'StarGAN', domain: 'GAN ATTRIBUTE', n: 794, acc: 74.81, auc: '0.8545' },
-  { method: 'HeyGen', domain: 'FACE SWAP', n: 800, acc: 70.50, auc: '0.8172' },
-  { method: 'DeepFaceLab', domain: 'FACE SWAP', n: 702, acc: 69.37, auc: '0.7692' },
+const PAIRED_BENCHMARK_ROWS = [
+  {
+    leftKey: 'CORPUS VOLUME',
+    leftVal: '142,837 FACES (260x260 RGB)',
+    method: 'MidJourney',
+    domain: 'DIFFUSION EFS - N=742',
+    acc: 93.13,
+    auc: '0.9961',
+  },
+  {
+    leftKey: 'SPLIT RATIO',
+    leftVal: '70 / 15 / 15 (99,910 / 21,611 / 21,316)',
+    method: 'CollabDiff',
+    domain: 'DIFFUSION EFS - N=800',
+    acc: 83.13,
+    auc: '0.9709',
+  },
+  {
+    leftKey: 'IDENTITY LEAKAGE',
+    leftVal: '0 (UNDIRECTED GRAPH ISOLATION)',
+    method: 'StarGAN',
+    domain: 'GAN ATTRIBUTE - N=794',
+    acc: 74.81,
+    auc: '0.8545',
+  },
+  {
+    leftKey: 'QUALITY & DEDUP',
+    leftVal: 'LAPLACIAN >= 25.0 - PHASH <= 2',
+    method: 'HeyGen',
+    domain: 'FACE SWAP - N=800',
+    acc: 70.50,
+    auc: '0.8172',
+  },
+  {
+    leftKey: 'CHECKPOINT',
+    leftVal: 'BEST_EFFNETB2.PTH (WEIGHTS_ONLY)',
+    method: 'DeepFaceLab',
+    domain: 'FACE SWAP - N=702',
+    acc: 69.37,
+    auc: '0.7692',
+  },
 ];
 
 export default function SpecSheet({ onScrollTop }) {
@@ -67,9 +98,12 @@ export default function SpecSheet({ onScrollTop }) {
       {/* BAND A: 02 // INFERENCE ARCHITECTURE                             */}
       {/* ================================================================ */}
       <section id="pipeline" aria-labelledby="pipeline-band-heading" className="w-full border-b border-hairline">
-        <div className="w-full max-w-[1280px] mx-auto border-x border-hairline">
+        <div
+          data-testid="rail-pipeline"
+          className="w-full max-w-[1280px] mx-auto border-x border-hairline box-border"
+        >
           <RevealBlock>
-            <div className="border-b border-hairline px-5 sm:px-8 lg:px-10 pt-14 pb-6 flex flex-col md:flex-row md:items-end md:justify-between gap-3">
+            <div className="border-b border-hairline px-6 sm:px-10 pt-14 pb-6 flex flex-col md:flex-row md:items-end md:justify-between gap-3">
               <div>
                 <span className="font-mono text-xs tracking-[0.14em] text-secondary uppercase block">
                   [ 02 // INFERENCE ARCHITECTURE ]
@@ -88,11 +122,12 @@ export default function SpecSheet({ onScrollTop }) {
           </RevealBlock>
 
           <RevealBlock delayMs={60}>
-            <div className="grid grid-cols-1 md:grid-cols-2">
+            <div className="grid grid-cols-1 lg:grid-cols-4">
               {PIPELINE_TILES.map((tile) => (
                 <article
                   key={tile.code}
-                  className={`blueprint-flood-tile p-6 sm:p-8 lg:p-10 flex flex-col justify-between gap-8 ${tile.cellBorders}`}
+                  data-testid={tile.testId}
+                  className={`lg:col-span-2 blueprint-flood-tile p-6 sm:p-10 flex flex-col justify-between gap-8 ${tile.cellBorders}`}
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div>
@@ -134,12 +169,15 @@ export default function SpecSheet({ onScrollTop }) {
       </section>
 
       {/* ================================================================ */}
-      {/* BAND B: 03 // VERIFIED RUN 5 TELEMETRY                           */}
+      {/* BAND B: 03 // VERIFIED RUN 5 TELEMETRY (SYNCHRONIZED ROW-LOCKED) */}
       {/* ================================================================ */}
       <section id="benchmarks" aria-labelledby="benchmarks-band-heading" className="w-full border-b border-hairline">
-        <div className="w-full max-w-[1280px] mx-auto border-x border-hairline">
+        <div
+          data-testid="rail-benchmarks"
+          className="w-full max-w-[1280px] mx-auto border-x border-hairline box-border"
+        >
           <RevealBlock>
-            <div className="border-b border-hairline px-5 sm:px-8 lg:px-10 pt-14 pb-6 flex flex-col md:flex-row md:items-end md:justify-between gap-3">
+            <div className="border-b border-hairline px-6 sm:px-10 pt-14 pb-6 flex flex-col md:flex-row md:items-end md:justify-between gap-3">
               <div>
                 <span className="font-mono text-xs tracking-[0.14em] text-secondary uppercase block">
                   [ 03 // VERIFIED RUN 5 TELEMETRY ]
@@ -158,102 +196,119 @@ export default function SpecSheet({ onScrollTop }) {
           </RevealBlock>
 
           <RevealBlock delayMs={60}>
-            <div className="grid grid-cols-1 lg:grid-cols-2">
-              {/* Left Column: Dataset Integrity Ledger */}
-              <div className="border-b lg:border-b-0 lg:border-r border-hairline flex flex-col justify-between">
-                <div>
-                  <div className="border-b border-hairline bg-surface px-5 sm:px-8 py-3 flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] tracking-[0.14em] text-secondary uppercase">
-                      DATASET INTEGRITY LEDGER
+            <div className="grid grid-cols-1 lg:grid-cols-4">
+              {/* Row 0: Paired Subheaders */}
+              <div
+                data-testid="bench-subheader-left"
+                className="bench-order-l-head lg:order-none lg:col-span-2 lg:border-r border-b border-hairline bg-surface px-6 sm:px-10 py-3.5 flex items-center justify-between gap-2"
+              >
+                <span className="font-mono text-[11px] tracking-[0.14em] text-secondary uppercase">
+                  DATASET INTEGRITY LEDGER
+                </span>
+                <span className="font-mono text-[10px] tracking-[0.12em] text-muted uppercase">
+                  STRICT ISOLATION
+                </span>
+              </div>
+
+              <div
+                data-testid="bench-subheader-right"
+                className="bench-order-r-head lg:order-none lg:col-span-2 border-b border-hairline bg-surface px-6 sm:px-10 py-3.5 flex items-center justify-between gap-2"
+              >
+                <span className="font-mono text-[11px] tracking-[0.14em] text-secondary uppercase">
+                  ZERO-SHOT CROSS-DOMAIN (UNSEEN DF40)
+                </span>
+                <span className="font-mono text-[10px] tracking-[0.12em] text-muted uppercase">
+                  ACCURACY &amp; AUC
+                </span>
+              </div>
+
+              {/* Rows 1-5: Paired Data Rows Sharing Exact Horizontal 1px Seams */}
+              {PAIRED_BENCHMARK_ROWS.map((row, idx) => (
+                <Fragment key={row.leftKey}>
+                  <div
+                    data-testid={`bench-left-row-${idx}`}
+                    className={`bench-order-l-${idx} lg:order-none lg:col-span-2 lg:border-r border-b border-hairline min-h-[68px] px-6 sm:px-10 py-3.5 border-l-2 border-l-transparent hover:border-l-electric hover:bg-surface flex flex-col sm:flex-row sm:items-center sm:justify-between justify-center gap-1 transition-colors duration-150`}
+                  >
+                    <span className="font-mono text-xs tracking-[0.1em] text-secondary uppercase">
+                      {row.leftKey}
                     </span>
-                    <span className="font-mono text-[10px] tracking-[0.12em] text-muted uppercase">
-                      STRICT ISOLATION
+                    <span className="font-mono text-xs font-semibold text-ink tabular-nums sm:text-right">
+                      {row.leftVal}
                     </span>
                   </div>
 
-                  <div className="divide-y divide-hairline">
-                    {INTEGRITY_LEDGER.map(([key, val]) => (
-                      <div
-                        key={key}
-                        className="px-5 sm:px-8 py-4 border-l-2 border-l-transparent hover:border-l-electric hover:bg-surface flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 transition-colors duration-150"
-                      >
-                        <span className="font-mono text-xs tracking-[0.1em] text-secondary uppercase">
-                          {key}
+                  <div
+                    data-testid={`bench-right-row-${idx}`}
+                    className={`bench-order-r-${idx} lg:order-none lg:col-span-2 border-b border-hairline min-h-[68px] px-6 sm:px-10 py-3.5 hover:bg-surface flex flex-col justify-center transition-colors duration-150`}
+                  >
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+                      <div className="flex items-baseline gap-2.5">
+                        <span className="font-mono font-semibold text-xs text-ink">
+                          {row.method}
                         </span>
-                        <span className="font-mono text-xs font-semibold text-ink tabular-nums">
-                          {val}
+                        <span className="font-mono text-[10px] tracking-[0.1em] text-muted uppercase">
+                          {row.domain}
                         </span>
                       </div>
-                    ))}
+                      <div className="font-mono text-xs tabular-nums flex items-baseline gap-3">
+                        <span className="text-secondary">
+                          AUC <strong className="text-ink font-medium">{row.auc}</strong>
+                        </span>
+                        <span className="font-bold text-ink">{row.acc.toFixed(2)}%</span>
+                      </div>
+                    </div>
+                    <div className="h-[4px] w-full bg-subtle overflow-hidden">
+                      <div
+                        className="h-full bg-electric"
+                        style={{ width: `${row.acc}%` }}
+                      />
+                    </div>
                   </div>
-                </div>
+                </Fragment>
+              ))}
 
-                <div className="border-t border-hairline bg-surface px-5 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-2 font-mono text-xs tabular-nums">
-                  <span className="text-secondary uppercase tracking-[0.08em]">
+              {/* Row 6: Matched Bottom Summary Band */}
+              <div
+                data-testid="bench-summary-left"
+                className="bench-order-l-foot lg:order-none lg:col-span-2 lg:border-r border-b lg:border-b-0 border-hairline blueprint-flood-tile px-6 sm:px-10 py-6 flex flex-wrap items-center justify-between gap-3"
+              >
+                <div>
+                  <span className="flood-muted font-mono text-[10px] tracking-[0.14em] uppercase block">
                     IN-DOMAIN HELD-OUT BENCHMARK (N = 21,324)
                   </span>
-                  <span className="font-semibold text-ink">
-                    96.00% ACC · 99.30% ROC-AUC
+                  <span className="font-mono font-semibold text-xs sm:text-sm tracking-[0.06em] uppercase mt-1 block">
+                    IN-DOMAIN TEST ROC-AUC
+                  </span>
+                </div>
+                <div className="text-right">
+                  <div className="flex items-center justify-end gap-2">
+                    <span className="font-mono font-bold text-2xl sm:text-3xl tabular-nums leading-none">
+                      99.30%
+                    </span>
+                    <span aria-hidden="true" className="flood-arrow flood-muted font-mono text-sm">
+                      ↗
+                    </span>
+                  </div>
+                  <span className="flood-secondary font-mono text-[10px] tracking-[0.1em] uppercase tabular-nums mt-1 block">
+                    96.00% ACC - 0.9597 F1
                   </span>
                 </div>
               </div>
 
-              {/* Right Column: Zero-Shot Cross-Domain Generalization */}
-              <div className="flex flex-col justify-between">
+              <div
+                data-testid="bench-summary-right"
+                className="bench-order-r-foot lg:order-none lg:col-span-2 blueprint-flood-tile px-6 sm:px-10 py-6 flex flex-wrap items-center justify-between gap-3"
+              >
                 <div>
-                  <div className="border-b border-hairline bg-surface px-5 sm:px-8 py-3 flex items-center justify-between gap-2">
-                    <span className="font-mono text-[11px] tracking-[0.14em] text-secondary uppercase">
-                      ZERO-SHOT CROSS-DOMAIN (UNSEEN DF40)
-                    </span>
-                    <span className="font-mono text-[10px] tracking-[0.12em] text-muted uppercase">
-                      ACCURACY &amp; AUC
-                    </span>
-                  </div>
-
-                  <div className="divide-y divide-hairline">
-                    {CROSS_DOMAIN_METHODS.map((row) => (
-                      <div
-                        key={row.method}
-                        className="px-5 sm:px-8 py-3.5 hover:bg-surface transition-colors duration-150"
-                      >
-                        <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
-                          <div className="flex items-baseline gap-2.5">
-                            <span className="font-mono font-semibold text-xs text-ink">
-                              {row.method}
-                            </span>
-                            <span className="font-mono text-[10px] tracking-[0.1em] text-muted uppercase">
-                              {row.domain} · N={row.n}
-                            </span>
-                          </div>
-                          <div className="font-mono text-xs tabular-nums flex items-baseline gap-3">
-                            <span className="text-secondary">
-                              AUC <strong className="text-ink font-medium">{row.auc}</strong>
-                            </span>
-                            <span className="font-bold text-ink">{row.acc.toFixed(2)}%</span>
-                          </div>
-                        </div>
-                        <div className="h-[4px] w-full bg-subtle overflow-hidden">
-                          <div
-                            className="h-full bg-electric"
-                            style={{ width: `${row.acc}%` }}
-                          />
-                        </div>
-                      </div>
-                    ))}
-                  </div>
+                  <span className="flood-muted font-mono text-[10px] tracking-[0.14em] uppercase block">
+                    FINTECH-RELEVANT COMBINED SUBSET (EFS + FS - N = 3,044)
+                  </span>
+                  <span className="font-mono font-semibold text-xs sm:text-sm tracking-[0.06em] uppercase mt-1 block">
+                    FINTECH-RELEVANT COMBINED AUC (EFS + FS)
+                  </span>
                 </div>
-
-                {/* Interactive Electric-Blue Flood Summary Tile */}
-                <div className="blueprint-flood-tile border-t border-hairline px-5 sm:px-8 py-5 flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <span className="flood-muted font-mono text-[10px] tracking-[0.14em] uppercase block">
-                      FINTECH-RELEVANT COMBINED SUBSET (EFS + FS · N = 3,044)
-                    </span>
-                    <span className="font-mono font-semibold text-xs sm:text-sm tracking-[0.06em] uppercase mt-0.5 block">
-                      FINTECH-RELEVANT COMBINED AUC (EFS + FS)
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
+                <div className="text-right">
+                  <div className="flex items-center justify-end gap-2">
                     <span className="font-mono font-bold text-2xl sm:text-3xl tabular-nums leading-none">
                       89.01%
                     </span>
@@ -261,6 +316,9 @@ export default function SpecSheet({ onScrollTop }) {
                       ↗
                     </span>
                   </div>
+                  <span className="flood-secondary font-mono text-[10px] tracking-[0.1em] uppercase tabular-nums mt-1 block">
+                    79.07% ACC - 4 METHODS
+                  </span>
                 </div>
               </div>
             </div>
@@ -269,20 +327,33 @@ export default function SpecSheet({ onScrollTop }) {
       </section>
 
       {/* ================================================================ */}
-      {/* MINIMAL ARCHITECTURAL FOOTER                                     */}
+      {/* MINIMAL ARCHITECTURAL FOOTER (LOCKED TO 4-COL MASTER RAIL)       */}
       {/* ================================================================ */}
       <footer className="w-full bg-canvas">
-        <div className="w-full max-w-[1280px] mx-auto border-x border-hairline px-5 sm:px-8 lg:px-10 py-6 flex flex-wrap items-center justify-between gap-4 font-mono text-[11px] tracking-[0.12em] text-muted uppercase">
-          <span>DFDS-XAI · v2.0.0</span>
-          <span>APACHE-2.0</span>
-          <span>LOCAL INFERENCE WORKSPACE</span>
-          <button
-            type="button"
-            onClick={onScrollTop}
-            className="bg-transparent border border-hairline hover:border-electric hover:bg-electric hover:text-white px-3 py-1.5 font-mono text-[11px] tracking-[0.12em] uppercase text-ink transition-colors duration-200 cursor-pointer"
+        <div
+          data-testid="rail-footer"
+          className="w-full max-w-[1280px] mx-auto border-x border-hairline box-border grid grid-cols-1 lg:grid-cols-4 font-mono text-[11px] tracking-[0.12em] text-muted uppercase"
+        >
+          <div
+            data-testid="footer-left"
+            className="lg:col-span-2 lg:border-r border-b lg:border-b-0 border-hairline px-6 sm:px-10 py-5 flex flex-wrap items-center justify-between gap-3"
           >
-            BACK TO TOP ↑
-          </button>
+            <span>DFDS-XAI · v2.0.0</span>
+            <span>APACHE-2.0</span>
+          </div>
+          <div
+            data-testid="footer-right"
+            className="lg:col-span-2 px-6 sm:px-10 py-5 flex flex-wrap items-center justify-between gap-3"
+          >
+            <span>LOCAL INFERENCE WORKSPACE</span>
+            <button
+              type="button"
+              onClick={onScrollTop}
+              className="bg-transparent border border-hairline hover:border-electric hover:bg-electric hover:text-white px-3 py-1.5 font-mono text-[11px] tracking-[0.12em] uppercase text-ink transition-colors duration-150 cursor-pointer"
+            >
+              BACK TO TOP ↑
+            </button>
+          </div>
         </div>
       </footer>
     </>

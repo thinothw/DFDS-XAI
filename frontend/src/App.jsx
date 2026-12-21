@@ -159,9 +159,10 @@ export default function App() {
         deviceLabel={deviceLabel}
       />
 
-      {/* Screen 1: Forensic Instrument Hero (100svh) */}
+      {/* Screen 1: Full-Screen Electric Royal Blue Swiss Spec Cover */}
       <HeroTelemetry
         modelInfo={modelInfo}
+        engineStatus={engineStatus}
         onLaunchVerification={() => scrollToSection('#workspace')}
         onInspectBenchmarks={() => scrollToSection('#benchmarks')}
       />
@@ -169,9 +170,12 @@ export default function App() {
       {/* Screen 2: Calm Forensic Workspace */}
       <main className="w-full flex-1">
         <section id="workspace" aria-labelledby="workspace-band-heading" className="w-full border-b border-hairline">
-          <div className="w-full max-w-[1280px] mx-auto border-x border-hairline">
+          <div
+            data-testid="rail-workspace"
+            className="w-full max-w-[1280px] mx-auto border-x border-hairline box-border"
+          >
             <RevealBlock>
-              <div className="border-b border-hairline px-5 sm:px-8 lg:px-10 pt-14 pb-6 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
+              <div className="border-b border-hairline px-6 sm:px-10 pt-14 pb-6 flex flex-col md:flex-row md:items-end md:justify-between gap-4">
                 <div>
                   <span className="font-mono text-xs tracking-[0.14em] text-secondary uppercase block">
                     [ 01 // MEDIA VERIFICATION ]
@@ -191,7 +195,7 @@ export default function App() {
             </RevealBlock>
 
             <RevealBlock delayMs={50}>
-              <div className="p-5 sm:p-8 lg:p-10 flex flex-col gap-6">
+              <div className="p-6 sm:p-10 flex flex-col gap-6">
                 <UploadPanel
                   file={file}
                   mediaType={mediaType}
@@ -230,7 +234,7 @@ export default function App() {
           </div>
         </section>
 
-        {/* Screen 3: Interactive Brutalist Spec & Benchmark Matrix + Footer */}
+        {/* Screen 3: Interactive Brutalist Spec & Row-Locked Benchmark Matrix + Footer */}
         <SpecSheet onScrollTop={scrollToTop} />
       </main>
     </div>

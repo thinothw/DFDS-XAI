@@ -11,6 +11,10 @@
   border-radius: 0px !important;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 html.lenis,
 html.lenis body {
   height: auto;
@@ -33,7 +37,7 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 #root {
@@ -69,27 +73,6 @@ input:focus-visible,
   height: 100%;
   background-color: var(--loading-bar);
   animation: forensic-scan 1.35s var(--easing-sharp) infinite;
-}
-
-/* Calm 1px vertical scanline sweep inside ForensicReticle */
-@keyframes reticle-sweep {
-  0% {
-    top: 0%;
-  }
-  100% {
-    top: 100%;
-  }
-}
-
-.forensic-reticle-scanline {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0%;
-  height: 1px;
-  background-color: var(--accent-electric);
-  opacity: 0.75;
-  animation: reticle-sweep 6s linear infinite;
 }
 
 /* Electric Royal Blue Interactive Flood Tile */
@@ -138,6 +121,24 @@ input:focus-visible,
 .blueprint-flood-tile:hover .flood-arrow {
   color: #FFFFFF;
   transform: translate(3px, -3px);
+}
+
+/* Mobile stacked order for row-locked desktop benchmark matrix */
+@media (max-width: 1023px) {
+  .bench-order-l-head { order: 1; }
+  .bench-order-l-0 { order: 2; }
+  .bench-order-l-1 { order: 3; }
+  .bench-order-l-2 { order: 4; }
+  .bench-order-l-3 { order: 5; }
+  .bench-order-l-4 { order: 6; }
+  .bench-order-l-foot { order: 7; }
+  .bench-order-r-head { order: 8; }
+  .bench-order-r-0 { order: 9; }
+  .bench-order-r-1 { order: 10; }
+  .bench-order-r-2 { order: 11; }
+  .bench-order-r-3 { order: 12; }
+  .bench-order-r-4 { order: 13; }
+  .bench-order-r-foot { order: 14; }
 }
 
 /* Restrained Architectural Scroll Reveal */
