@@ -2,13 +2,13 @@
 
 **Deepfake Detection for FinTech Identity Verification: A Transfer Learning Approach with Spatial Interpretability**
 
-An open-source deepfake detection system (`v2.0.0`) built for FinTech KYC (Know Your Customer) identity verification workflows. Powered by an EfficientNet-B2 Run 5 model trained via two-phase transfer learning on 142,837 graph-isolated face images, served through a hardened FastAPI v2 inference backend with Grad-CAM spatial attribution heatmaps and a dual-theme React verification workstation.
+An open-source deepfake detection system built for FinTech eKYC (Know Your Customer) identity verification workflows. Powered by an EfficientNet-B2 model trained via two-phase transfer learning on 142,837 graph-isolated face images, served through a FastAPI inference backend with Grad-CAM spatial attribution heatmaps and a React verification workstation.
 
 ---
 
 ## Published Artifacts
 
-Both the finalized Run 5 inference weights and the preprocessed identity-isolated dataset are publicly hosted on Hugging Face.
+Both the finalized Run 5 inference weights and the preprocessed identity-isolated dataset are publicly hosted on HuggingFace.
 
 - **Model Weights (`pytorch_model.bin`):** [ThinothW/DFDS-EfficientNet-B2-Deepfake-Detection-Engine](https://huggingface.co/ThinothW/DFDS-EfficientNet-B2-Deepfake-Detection-Engine)
 - **Dataset (142,837 Face Images):** [ThinothW/Deepfake-Identity-Isolated-Dataset-PreP](https://huggingface.co/datasets/ThinothW/Deepfake-Identity-Isolated-Dataset-PreP)
@@ -20,9 +20,9 @@ Both the finalized Run 5 inference weights and the preprocessed identity-isolate
 
 https://github.com/user-attachments/assets/8de7d044-a165-4911-bfe1-a96d2ae994f3
 
-| Landing View and Swiss Grid Cover (Dark Mode) | Single-Image Verdict, RetinaFace Crop and Grad-CAM (Light Mode) |
+| Landing View and Telemetry Header (Dark Mode) | Single-Image Verdict, RetinaFace Crop and Grad-CAM (Light Mode) |
 | :---: | :---: |
-| ![Landing View and Swiss Grid Cover (Dark Mode)](docs/assets/hero-dark.png) | ![Single-Image Verdict, RetinaFace Crop and Grad-CAM (Light Mode)](docs/assets/image-result-light.png) |
+| ![Landing View and Telemetry Header (Dark Mode)](docs/assets/hero-dark.png) | ![Single-Image Verdict, RetinaFace Crop and Grad-CAM (Light Mode)](docs/assets/image-result-light.png) |
 | **10-Frame Video Analysis and Top-3 Grad-CAM Overlays (Dark Mode)** | **Benchmarks and Telemetry (Light Mode)** |
 | ![10-Frame Video Analysis and Top-3 Grad-CAM Overlays (Dark Mode)](docs/assets/video-result-dark.png) | ![Benchmarks and Telemetry (Light Mode)](docs/assets/light-mode.png) |
 
@@ -30,28 +30,37 @@ https://github.com/user-attachments/assets/8de7d044-a165-4911-bfe1-a96d2ae994f3
 
 ## Model Architecture and Data Pipeline
 
-- **Backbone and Classification Head:** ImageNet-pretrained EfficientNet-B2 with a custom classification head (`Dropout(p=0.3)` + `Linear(1408, 2)`).
-- **Training Protocol:** Two-phase transfer learning on AWS SageMaker AI (`CrossEntropyLoss`, `AdamW`). Best checkpoint selected at **Phase 2, Epoch 19/40** (`LR: 5.0e-06`, Train Loss: `0.0650`, Val Loss: `0.1344`, Val Acc: `95.72%`, Val AUC: `99.17%`).
-- **Data Integrity and Leakage Prevention:** Built on **142,837** `260x260` RetinaFace crops (`conf >= 0.90`), Laplacian blur filtering (threshold `25.0`), BK-tree pHash deduplication, and undirected graph identity isolation to enforce zero cross-split and cross-method identity leakage.
-- **Spatial Interpretability (XAI):** Grad-CAM hooks directly into the final `Conv2d` layer of `model.features` to return base64 attribution heatmaps highlighting the facial regions driving each prediction.
+- **Backbone and Classification Head:** ImageNet-pretrained EfficientNet-B2 with a custom classification head (0.3 dropout followed by a 1408-to-2 linear layer).
+
+- **Training Protocol:** Two-phase transfer learning on AWS SageMaker AI (G6.Xlarge instances were used for primary training/testing) using CrossEntropyLoss and AdamW. Best checkpoint selected at **Phase 2, Epoch 19/40** (LR: 5.0e-06, Train Loss: 0.0650, Val Loss: 0.1344, Val Acc: 95.72%, Val AUC: 99.17%).
+
+- **Data Integrity and Leakage Prevention:** Built on **142,837** - 260x260px RetinaFace crops (confidence >= 0.90), Laplacian blur filtering (threshold 25.0), BK-tree pHash deduplication, and undirected graph identity isolation to enforce zero cross-split and cross-method identity leakage.
+
+- **Spatial Interpretability (XAI):** Grad-CAM hooks directly into the final Conv2d layer of `model.features` to return base64 attribution heatmaps highlighting the facial regions driving each prediction.
 
 ---
 
 ## Backend Engineering and Security Hardening
 
-- **Safe Model Loading and Readiness:** Loads `best_effnetb2.pth` using `torch.load(..., weights_only=True)`, extracts checkpoint epoch and phase metadata, auto-selects `CUDA -> MPS -> CPU` (overridable via `FORCE_DEVICE`), and starts cleanly in `degraded` mode (`GET /health`, `GET /model-info`, and `/predict/*` return `503`) if weights are missing.
-- **Thread-Safe Non-Blocking Inference:** Serializes RetinaFace, EfficientNet-B2, and Grad-CAM hook lifecycles under a shared `threading.RLock()` (`INFERENCE_LOCK`), offloads blocking compute via `run_in_threadpool`, clears gradients via `model.zero_grad(set_to_none=True)`, and releases accelerator memory with `clear_device_cache()` in `finally` blocks.
-- **Upload Validation and Decode Guards:** Streams uploads in `1 MiB` chunks with hard `50 MB` image and `500 MB` video caps (`413`), buffers up to 12 header bytes across chunks for magic-byte verification (JPEG, PNG, WEBP, MP4, MOV, AVI, MKV -> `415`), enforces a lazy Pillow pre-decode `64 MP` (`64,000,000` pixels) limit (`422`), and deletes temporary files per request plus on startup and shutdown sweeps.
-- **High-Resolution and Tight-Crop Resilience:** Pre-downscales images exceeding `1600px` on the longest side strictly for RetinaFace detection to avoid full-resolution RAM duplication while cropping from the original full-resolution image, and runs a proportional border-padding fallback (`>= 64px` or `25%`) clamped back to original unpadded coordinates when Pass 1 misses tightly cropped faces.
-- **Typed Contracts and HTTP Hardening:** Enforces Pydantic response and error schemas (`HealthResponse`, `ModelInfoResponse`, `ImagePredictionResponse`, `VideoPredictionResponse`, `ErrorResponse`), attaches `X-Request-ID`, `X-Process-Time-Ms`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, and `Cache-Control: no-store` on `/predict/*`, and applies explicit CORS origin allowlists.
+- **Safe Model Loading and Readiness:** Loads `best_effnetb2.pth` using `weights_only=True`, extracts checkpoint epoch and phase metadata, auto-selects CUDA, MPS, or CPU (overridable via `FORCE_DEVICE`), and starts cleanly in degraded mode so readiness and inference routes return *HTTP 503* when weights are missing.
+
+- **Thread-Safe Non-Blocking Inference:** Serializes RetinaFace, EfficientNet-B2, and Grad-CAM hook lifecycles behind a shared re-entrant lock, offloads blocking compute to a threadpool, clears gradients after every pass, and releases accelerator memory in cleanup blocks.
+
+- **Upload Validation and Decode Guards:** Streams uploads in 1 MiB chunks with hard 50 MB image and 500 MB video caps (*HTTP 413*), buffers 12 header bytes across chunks for magic-byte verification (JPEG, PNG, WEBP, MP4, MOV, AVI, MKV: *HTTP 415* on mismatch), enforces a lazy Pillow pre-decode 64 MP pixel limit (*HTTP 422*), and sweeps temporary files per request as well as on startup and shutdown.
+
+- **High-Resolution and Tight-Crop Resilience:** Pre-downscales images exceeding 1600px on the longest side strictly for RetinaFace detection to avoid full-resolution RAM duplication while cropping from the original full-resolution frame, and runs a proportional border-padding fallback (at least 64px or 25%) clamped back to original unpadded coordinates when Pass 1 misses tightly cropped faces.
+
+- **Typed Contracts and HTTP Hardening:** Enforces strict Pydantic v2 response and error schemas, attaches request tracing IDs, processing latency, and security headers (nosniff, DENY framing, no-referrer, and no-store caching on inference routes), and applies explicit CORS origin allowlists.
 
 ---
 
 ## Frontend Architecture
 
-- **Grid System and Dual Theme:** Zero-radius Swiss/Bauhaus layout aligned on a `max-w-[1280px]` 4-column hairline grid with CSS custom-property tokens (`src/styles/tokens.css`) supporting Dark (`#09090B`) and Light (`#FFFFFF`) themes with `#0038FF` accents persisted in `localStorage`.
-- **Offline Typography and Smooth Scroll:** Locally bundled `@fontsource/inter` and `@fontsource/roboto-mono` fonts (no external font CDN dependencies) paired with Lenis smooth scrolling (`useSmoothScroll.js`) and `IntersectionObserver` scroll reveals that respect `prefers-reduced-motion`.
-- **Live Telemetry and Verification Workspace:** Pulls model metrics, active compute device, and server upload limits dynamically from `GET /model-info` (with automatic re-sync if the backend recovers after page load), displays side-by-side `260x260` RetinaFace crops and Grad-CAM overlays, 10-frame video breakdowns with `HIGH VARIANCE` flags, and amber `CAPTURE GUIDANCE` prompts for HTTP `400` face-framing checks.
+- **Grid System and Dual Theme:** Zero-radius 4-column hairline grid (`max-w-[1280px]`) driven by CSS custom-property tokens in `src/styles/tokens.css`, supporting persisted Dark and Light themes via browser local storage.
+
+- **Offline Typography and Smooth Scroll:** Locally bundled Inter and Roboto Mono fonts via Fontsource (zero external font CDN dependencies) paired with Lenis smooth scrolling and IntersectionObserver scroll reveals that respect reduced-motion preferences.
+
+- **Live Telemetry and Verification Workspace:** Pulls model metrics, active compute device, and server upload limits dynamically from `GET /model-info` (with automatic re-sync if the backend recovers after page load), displays side-by-side 260x260 RetinaFace crops and Grad-CAM overlays, 10-frame video breakdowns with high-variance flags, and distinct capture-guidance prompts for HTTP 400 face-framing checks.
 
 ---
 
@@ -61,7 +70,7 @@ The finalized Run 5 model (`best_effnetb2.pth`) was evaluated on a strictly iden
 
 ### 1. In-Domain Test Results
 
-Evaluated on the held-out in-domain test split using the best Phase 2 checkpoint (Epoch 19, Val Loss: `0.1344`).
+Evaluated on the held-out in-domain test split using the best Phase 2 checkpoint (Epoch 19, Val Loss: 0.1344).
 
 | Scope | Accuracy | ROC-AUC | Precision | Recall | F1 Score |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -71,7 +80,7 @@ Evaluated on the held-out in-domain test split using the best Phase 2 checkpoint
 
 ### 2. Cross-Dataset Evaluation (Generalization)
 
-Evaluated on `N = 6,216` images across 8 previously unseen manipulation methods to measure real-world generalization.
+Evaluated on N = 6,216 images across 8 previously unseen manipulation methods to measure real-world generalization.
 
 | Scope | Accuracy | ROC-AUC | Precision | Recall | F1 Score | Support |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -155,10 +164,10 @@ DFDS-XAI/
 ├── docs/
 │   └── assets/                      # Interface screenshots referenced by README
 ├── pipeline/
-│   ├── preprocess.py                        # Identity-graph split, frame extraction, and RetinaFace crop engine
-│   ├── train_test.py                        # Run 5 two-phase EfficientNet-B2 training, eval, and Grad-CAM
-│   ├── cross_domain_generalization_test.py  # Zero-shot evaluation across 8 unseen DF40 methods
-│   └── requirements.txt                     # ML pipeline dependencies
+│   ├── preprocess.py                                 # Identity-graph split, frame extraction, and RetinaFace crop engine
+│   ├── train_test.py                                 # Run 5 two-phase EfficientNet-B2 training, eval, and Grad-CAM
+│   ├── cross_domain_generalization_test.py           # Zero-shot evaluation across 8 unseen DF40 methods
+│   └── requirements.txt                              # ML pipeline dependencies
 ├── notebooks/
 │   ├── Preprocessing.ipynb                           # Primary dataset extraction and deduplication
 │   ├── DF40-FS-Preprocessing.ipynb                   # Run 5 DF40 FF++ face-swap integration
@@ -243,7 +252,7 @@ python3 pipeline/cross_domain_generalization_test.py \
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/thinothw/DFDS-XAI.git
+git clone [https://github.com/thinothw/DFDS-XAI.git](https://github.com/thinothw/DFDS-XAI.git)
 cd DFDS-XAI
 ```
 
@@ -288,17 +297,17 @@ All backend settings have production defaults and can be overridden via environm
 | `TF_USE_LEGACY_KERAS` | `1` | Required for RetinaFace compatibility with TensorFlow 2.20+. |
 | `MODEL_PATH` | `models/best_effnetb2.pth` | Path to Run 5 checkpoint (relative paths resolve against `backend/`). |
 | `TEMP_DIR` | `temp_uploads` | Ephemeral upload staging directory swept on startup and shutdown. |
-| `FORCE_DEVICE` | `auto` | Compute device selection (`auto`, `cuda`, `mps`, or `cpu`). |
+| `FORCE_DEVICE` | `auto` | Compute device selection (auto, cuda, mps, or cpu). |
 | `ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated browser origins permitted by CORS. |
-| `FAKE_THRESHOLD` | `0.5` | Fake softmax probability threshold (`>=` classifies as `Fake`). |
+| `FAKE_THRESHOLD` | `0.5` | Fake softmax probability threshold (>= classifies as Fake). |
 | `VIDEO_N_FRAMES` | `10` | Maximum uniformly spaced unique frames sampled per video. |
 | `VIDEO_MIN_FACES` | `3` | Minimum sampled frames with a qualifying face required for a video verdict. |
-| `VIDEO_STD_FLAG` | `0.20` | Per-frame Fake probability std dev threshold for `high_variance` risk flag. |
+| `VIDEO_STD_FLAG` | `0.20` | Per-frame Fake probability std dev threshold for the high-variance risk flag. |
 | `MAX_IMAGE_MB` | `50` | Maximum allowed image upload size in megabytes. |
 | `MAX_VIDEO_MB` | `500` | Maximum allowed video upload size in megabytes. |
-| `MAX_IMAGE_PIXELS` | `64000000` | Maximum decoded image pixel area (`64 MP`) checked before raster decode. |
-| `UPLOAD_CHUNK_BYTES` | `1048576` | Streaming upload chunk size in bytes (`1 MiB`). |
-| `LOG_LEVEL` | `INFO` | Application logging level (`DEBUG`, `INFO`, `WARNING`, `ERROR`). |
+| `MAX_IMAGE_PIXELS` | `64000000` | Maximum decoded image pixel area (64 MP) checked before raster decode. |
+| `UPLOAD_CHUNK_BYTES` | `1048576` | Streaming upload chunk size in bytes (1 MiB). |
+| `LOG_LEVEL` | `INFO` | Application logging level (DEBUG, INFO, WARNING, ERROR). |
 
 ---
 
@@ -328,7 +337,7 @@ Access the web interface at `http://127.0.0.1:5173` (or `http://localhost:5173`)
 
 ### Testing and Verification
 
-Run the 12 automated backend API, security header, upload guard, degraded-mode, and contract tests (uses FastAPI `TestClient` and `httpx` with mocked ML hooks; runs offline without model weights):
+Run the 12 automated backend API, security header, upload guard, degraded-mode, and contract tests (uses FastAPI TestClient and httpx with mocked ML hooks; runs offline without model weights):
 
 ```bash
 cd backend && venv/bin/pytest -v
@@ -346,8 +355,9 @@ cd frontend && npm run lint && npm run build
 
 Navigate to the web interface to run inference:
 
-- **Image Inference:** Drag and drop or upload a JPG, JPEG, PNG, or WEBP file (up to `50 MB` and `64 MP`). The system verifies magic bytes and pixel bounds, isolates and aligns the primary face via RetinaFace (with pre-downscaling above `1600px` and tight-crop border-padding fallback), runs EfficientNet-B2 inference, and returns a binary verdict, predicted-class confidence, class probabilities, execution latency, and side-by-side `260x260` RetinaFace crop and Grad-CAM attribution heatmap.
-- **Video Inference:** Upload an MP4, MOV, AVI, or MKV file (up to `500 MB`). The system extracts up to 10 evenly spaced unique frames, scores each detected face independently (minimum 3 valid face frames), and returns a face-confidence-weighted verdict, predicted-class confidence, per-frame probability breakdown, population standard deviation, and top-3 representative Grad-CAM overlays closest to the weighted mean. A `HIGH VARIANCE` risk flag triggers when standard deviation exceeds `0.20`.
+- **Image Inference:** Drag and drop or upload a JPG, JPEG, PNG, or WEBP file (up to 50 MB and 64 MP). The system verifies magic bytes and pixel bounds, isolates and aligns the primary face via RetinaFace (with pre-downscaling above 1600px and tight-crop border-padding fallback), runs EfficientNet-B2 inference, and returns a binary verdict, predicted-class confidence, class probabilities, execution latency, and side-by-side 260x260px RetinaFace crop and Grad-CAM attribution heatmap.
+
+- **Video Inference:** Upload an MP4, MOV, AVI, or MKV file (up to 500 MB). The system extracts up to 10 evenly spaced unique frames, scores each detected face independently (minimum 3 valid face frames), and returns a face-confidence-weighted verdict, predicted-class confidence, per-frame probability breakdown, population standard deviation, and top-3 representative Grad-CAM overlays closest to the weighted mean. A high-variance risk flag triggers when standard deviation exceeds 0.20.
 
 ---
 
@@ -359,22 +369,22 @@ Navigate to the web interface to run inference:
 
 | Method | Endpoint | Response Schema | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/` | `HealthResponse` | Root liveness probe returning `ok` or `degraded`, model name, loaded state, compute device, threshold, and version. |
-| `GET` | `/health` | `HealthResponse` | Strict readiness check returning `200` when weights are loaded or `503` in degraded mode. |
+| `GET` | `/` | `HealthResponse` | Root liveness probe returning ok or degraded status, model name, loaded state, compute device, threshold, and version. |
+| `GET` | `/health` | `HealthResponse` | Strict readiness check returning HTTP 200 when weights are loaded or HTTP 503 in degraded mode. |
 | `GET` | `/model-info` | `ModelInfoResponse` | Model architecture, checkpoint epoch and phase, Grad-CAM target layer, Run 5 benchmarks, and active upload limits. |
-| `POST` | `/predict/image` | `ImagePredictionResponse` | Single-image deepfake detection returning verdict, confidence, class probabilities, latency, `260x260` face crop, and Grad-CAM overlay. |
-| `POST` | `/predict/video` | `VideoPredictionResponse` | Multi-frame video detection returning weighted verdict, confidence, variance, per-frame scores, optional `high_variance` flag, and top-3 Grad-CAM overlays. |
+| `POST` | `/predict/image` | `ImagePredictionResponse` | Single-image deepfake detection returning verdict, confidence, class probabilities, latency, 260x260 face crop, and Grad-CAM overlay. |
+| `POST` | `/predict/video` | `VideoPredictionResponse` | Multi-frame video detection returning weighted verdict, confidence, variance, per-frame scores, optional high-variance flag, and top-3 Grad-CAM overlays. |
 
-All responses include `X-Request-ID`, `X-Process-Time-Ms`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, and `Referrer-Policy: no-referrer`. Inference routes (`/predict/*`) additionally set `Cache-Control: no-store`.
+All responses include request tracing (`X-Request-ID`), processing latency (`X-Process-Time-Ms`), and security headers (nosniff, DENY framing, and no-referrer). Inference routes additionally set no-store caching.
 
 ### Error Reference
 
 | HTTP Code | Cause |
 | :--- | :--- |
-| `400` | No qualifying face (`conf >= 0.90`, `>= 50x50 px`) detected in the uploaded image. |
-| `413` | Uploaded file exceeds the server payload limit (`50 MB` image or `500 MB` video). |
+| `400` | No qualifying face (confidence >= 0.90, minimum 50x50 px) detected in the uploaded image. |
+| `413` | Uploaded file exceeds the server payload limit (50 MB image or 500 MB video). |
 | `415` | Unsupported file extension or file magic-byte signature mismatch. |
-| `422` | Empty upload (`0` bytes), unreadable media stream, image exceeds `64 MP` pixel cap, or video contains fewer than 3 valid face frames. |
+| `422` | Empty upload (0 bytes), unreadable media stream, image exceeds 64 MP pixel cap, or video contains fewer than 3 valid face frames. |
 | `503` | Model checkpoint is not loaded on the inference server (degraded mode). |
 | `408` / Network Error | Client request timed out or backend is unreachable at `VITE_API_BASE_URL`. |
 
@@ -383,8 +393,11 @@ All responses include `X-Request-ID`, `X-Process-Time-Ms`, `X-Content-Type-Optio
 ## Tech Stack
 
 - **ML and Computer Vision:** PyTorch | Torchvision (EfficientNet-B2) | CUDA (AMP) | Apple MPS | Grad-CAM | RetinaFace | OpenCV | Pillow | NumPy
+
 - **Cloud, Data and MLOps:** AWS (SageMaker AI, S3, EC2) | Weights and Biases (wandb) | Hugging Face Hub (Parquet)
+
 - **Backend API and Testing:** Python | FastAPI | Uvicorn | Pydantic | Pytest | HTTPX
+
 - **Frontend UI:** React | Vite | Tailwind CSS | Axios | Lenis | @fontsource | ESLint
 
 ---
