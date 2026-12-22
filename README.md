@@ -18,6 +18,8 @@ Both the finalized Run 5 inference weights and the preprocessed identity-isolate
 
 ## Interface
 
+https://github.com/user-attachments/assets/8de7d044-a165-4911-bfe1-a96d2ae994f3
+
 | Landing View and Swiss Grid Cover (Dark Mode) | Single-Image Verdict, RetinaFace Crop and Grad-CAM (Light Mode) |
 | :---: | :---: |
 | ![Landing View and Swiss Grid Cover (Dark Mode)](docs/assets/hero-dark.png) | ![Single-Image Verdict, RetinaFace Crop and Grad-CAM (Light Mode)](docs/assets/image-result-light.png) |
