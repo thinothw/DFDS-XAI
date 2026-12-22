@@ -18,11 +18,11 @@ Both the finalized Run 5 inference weights and the preprocessed identity-isolate
 
 ## Interface
 
-| Overview and Live Telemetry (Dark Mode) | Single-Image Verdict, RetinaFace Crop and Grad-CAM |
+| Overview and Live Telemetry (Dark Mode) | Single-Image Verdict, RetinaFace Crop and Grad-CAM (Light Mode) |
 | :---: | :---: |
-| ![Overview and Live Telemetry (Dark Mode)](docs/assets/hero-dark.png) | ![Single-Image Verdict, RetinaFace Crop and Grad-CAM](docs/assets/image-result-dark.png) |
-| **10-Frame Video Analysis and Top-3 Grad-CAM Overlays** | **Light Mode Workspace and Benchmarks** |
-| ![10-Frame Video Analysis and Top-3 Grad-CAM Overlays](docs/assets/video-result-dark.png) | ![Light Mode Workspace and Benchmarks](docs/assets/light-mode.png) |
+| ![Landing View and Swiss Grid Cover (Dark Mode)](docs/assets/hero-dark.png) | ![Single-Image Verdict, RetinaFace Crop and Grad-CAM (Light Mode)](docs/assets/image-result-light.png) |
+| **10-Frame Video Analysis and Top-3 Grad-CAM Overlays (Dark Mode)** | **Benchmarks and Telemetry (Light Mode)** |
+| ![10-Frame Video Analysis and Top-3 Grad-CAM Overlays (Dark Mode)](docs/assets/video-result-dark.png) | ![Benchmarks and Telemetry (Light Mode)](docs/assets/light-mode.png) |
 
 ---
 
@@ -350,6 +350,8 @@ Navigate to the web interface to run inference:
 ---
 
 ## API Endpoints
+
+![FastAPI Interactive OpenAPI Documentation](docs/assets/api-swagger.png)
 
 | Method | Endpoint | Response Schema | Description |
 | :--- | :--- | :--- | :--- |
